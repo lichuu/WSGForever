@@ -1,5 +1,11 @@
 # WSGForever
 
+## Unreleased
+- Groundwork for other game languages: every phrase the addon reads from the game's battleground messages now lives in one file, `Locale.lua`, one block per language. Only English is filled in so far. On any other language, the addon keeps the battleground messages it could not read and puts them in your report (below), which is what a translation is written from.
+- Report a problem: a new button on the settings page opens a window with a ready-made report (your version, game language, where you are and what the carrier tracking sees) to copy with Ctrl+C, and the page to paste it on. No chat command needed; `/fc debug` still prints the same details.
+- An error the addon catches is now also handed to the game's error handler, so the Lua error window and collectors such as BugSack show it with its file and line. It still prints one line in chat.
+- Settings saved by an older version are now updated once and remembered as updated, instead of being checked on every login. Nothing changes for your saved settings.
+
 ## 1.1.1
 - A setting to hide the game's own carrier frames (Settings, under Flag carriers, or `/fc hidefc`). Carrier health then shows by the flags, and the key bindings still target and ping the carriers.
 
