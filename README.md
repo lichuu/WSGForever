@@ -31,6 +31,15 @@ One click tells your team where the enemy carrier is, from flag room to midfield
 
 In Arathi Basin the bar switches to Incoming, Big incoming, Safe and Help for each of the five nodes, each with its own icon.
 
+### Your own bar
+![A short Arathi Basin bar with two custom callouts](media/gallery/custom-callouts.jpg)
+
+Take off the callouts you never press and the bar closes up around them: an Arathi Basin bar with only Incoming and Safe is two rows. You can also write up to ten callouts of your own for each bar, each with a short label, the line it sends and an icon from the same picker the macro window uses.
+
+![The Callouts tab of the settings window](media/gallery/callouts-tab.jpg)
+
+It is all on the Callouts tab of the settings window, or `/fc bar`. A callout you take off the bar still works from its key binding.
+
 ### Match history
 Every battleground you finish is recorded: result, flag score, length, and your kills, deaths, honor, captures and returns. Hover a match to see its final scoreboard, both teams in class colours. Already using Nova Instance Tracker? Import the battlegrounds it recorded.
 
@@ -45,14 +54,14 @@ Teammates show as larger dots in their class colours.
 When your queue pops, a countdown under the ready window shows how long is left to enter. An optional ding plays even with sound effects muted.
 
 ### Settings
-A minimap button opens a settings window with every option, and a second tab for match history. It is also under Options > AddOns. Found a bug? **Report a problem** on that page gives you a ready-made report to copy and the page to post it on.
+A minimap button opens a settings window with every option, a Callouts tab and a tab for match history. The settings are also under Options > AddOns. Found a bug? **Report a problem** on that page gives you a ready-made report to copy and the page to post it on.
 
 ### Key bindings
-Every callout can be bound to a key in the game's Key Bindings menu, under WSGForever, and so can targeting or pinging the enemy flag carrier and pinging your own.
+Every callout can be bound to a key in the game's Key Bindings menu, under WSGForever, including your own and any you have taken off the bar. So can targeting or pinging the enemy flag carrier and pinging your own.
 
 ### Also
 - A flag icon on your team's carrier in the raid frames.
-- The game's carrier frames moved up beside the score.
+- The game's carrier frames moved up beside the score, or hidden if you would rather not see them.
 - Raid assist for everyone when you lead a battleground.
 - `/fc who` shows who else in your group runs WSGForever.
 
@@ -65,6 +74,7 @@ Everything is in the settings window; these are the chat commands that remain.
 - `/fc`: open the settings window (also on the minimap button and under Options > AddOns).
 - `/fc history`: open the match history.
 - `/fc who`: who else in your group has WSGForever, and their version.
+- `/fc bar`: choose which callouts are on your bars and write your own.
 - `/fc ad`: adds or removes a callout button that tells your team about WSGForever.
 - `/fc unlock` / `/fc lock`: move frames by dragging; scroll over a frame to resize it.
 - `/fc test`: preview everything outside a battleground.

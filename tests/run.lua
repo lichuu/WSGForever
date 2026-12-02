@@ -147,7 +147,7 @@ scenario("every command and the settings window run without errors", function()
     sim.printed = {}
     slash("help")
     local help = table.concat(sim.printed, " | ")
-    check(help:find("/fc history") and help:find("/fc scale") and not help:find("/fc enemies"), "help text wrong: " .. help)
+    check(help:find("/fc history") and help:find("/fc scale") and help:find("/fc bar") and not help:find("/fc enemies"), "help text wrong: " .. help)
     local before = GK.db.enemies
     slash("enemies")
     check(GK.db.enemies ~= before, "an unlisted feature command stopped working")
@@ -163,6 +163,38 @@ scenario("every command and the settings window run without errors", function()
         if line:find("attempt to") or line:find("%.lua:%d+") then check(false, "command raised: " .. line) end
     end
     sim.printed = {} -- help text mentions no errors; the check above is the real one
+end)
+
+scenario("ending the preview also locks the frames, so nothing is left on screen", function()
+    local slash = SlashCmdList.WSGFOREVER
+    -- In a city, where the frames only show for the preview or for moving.
+    sim.zone, sim.instanceType, sim.instanceID = "Orgrimmar", "none", 1
+    sim.fire("ZONE_CHANGED_NEW_AREA")
+    check(not WSGForeverCallouts:IsShown(), "the callout bar should be hidden in a city")
+    slash("test")
+    slash("unlock")
+    check(WSGForeverCallouts:IsShown(), "the callout bar should show while previewing")
+    sim.printed = {}
+    slash("test")
+    check(GK.db.locked == true and not GK.testMode, "ending the preview left the frames unlocked")
+    check(not WSGForeverCallouts:IsShown() and not WSGForeverEnemies:IsShown(), "frames still showing after the preview ended")
+    check(table.concat(sim.printed, " "):find("Preview off, frames locked") ~= nil, "it should say the frames were locked too")
+    -- In combat the frames cannot change; they lock when the fight ends.
+    slash("test")
+    slash("unlock")
+    sim.inCombat = true
+    slash("test")
+    check(GK.db.locked == false, "frames cannot lock in combat")
+    sim.inCombat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
+    check(GK.db.locked == true and not WSGForeverCallouts:IsShown(), "frames did not lock once combat ended")
+    -- Turning the preview on leaves the lock alone.
+    slash("test")
+    check(GK.db.locked == true and GK.testMode, "starting the preview should not unlock")
+    slash("test")
+    sim.zone, sim.instanceType, sim.instanceID = nil, nil, nil
+    sim.fire("ZONE_CHANGED_NEW_AREA")
+    sim.printed = {}
 end)
 
 -- Match history ----------------------------------------------------------------
@@ -708,6 +740,163 @@ scenario("Arathi Basin shows its own callout bar, and Warsong Gulch its own", fu
     check(WSGForeverCallouts:IsShown() and not WSGForeverABCallouts:IsShown(), "back in Warsong Gulch the bars did not switch")
 end)
 
+-- Choosing what is on the bars ------------------------------------------------------
+
+local function rowsTall(n) return n * 36 - 2 end
+local function deleteMine(bar) for i = 1, 10 do GK.DeleteCustomCallout(bar, i) end end
+
+scenario("callouts can be taken off a bar, which closes up, and still answer their key bindings", function()
+    local ab, wsg = WSGForeverABCallouts, WSGForeverCallouts
+    check(ab:GetHeight() == rowsTall(4) and wsg:GetHeight() == rowsTall(3), "bars should start at their full size")
+    -- Only INC and SAFE on the Arathi bar: the BIG and HELP rows go.
+    for i = 6, 10 do GK.SetCalloutOff("WSGForeverABCallout" .. i, true) end
+    for i = 16, 20 do GK.SetCalloutOff("WSGForeverABCallout" .. i, true) end
+    check(ab:GetHeight() == rowsTall(2), "the Arathi bar should be two rows, is " .. ab:GetHeight())
+    check(not WSGForeverABCallout6:IsShown() and WSGForeverABCallout11:IsShown(), "wrong buttons hidden")
+    check(WSGForeverABCallout6:GetAttribute("macrotext") == "/i BIG INC Stables - 4 or more", "a hidden callout lost its key binding macro")
+    -- One button off a row: the row stays, a button narrower.
+    GK.SetCalloutOff("WSGForeverCallout26", true)
+    check(wsg:GetHeight() == rowsTall(3) and wsg:GetWidth() == 10 * 36 - 2, "taking one button off should not resize the Warsong bar")
+    -- Everything off: something is still left to drag the bar by.
+    for i = 1, 26 do GK.SetCalloutOff("WSGForeverCallout" .. i, true) end
+    check(wsg:GetHeight() == rowsTall(1) and wsg:GetWidth() == 34, "an empty bar should be one button in size")
+    -- The ad button still finds a place on a bar that changed shape.
+    SlashCmdList.WSGFOREVER("ad")
+    check(WSGForeverABCalloutsAd:IsShown() and ab:GetHeight() == rowsTall(3), "the ad button should take a row of its own on the short Arathi bar")
+    SlashCmdList.WSGFOREVER("ad")
+    GK.RestoreCallouts("wsg")
+    GK.RestoreCallouts("ab")
+    check(ab:GetHeight() == rowsTall(4) and wsg:GetHeight() == rowsTall(3) and WSGForeverCallout26:IsShown(), "reset did not put the bars back")
+    check(next(GK.db.calloutsOff) == nil, "reset left callouts marked off")
+    sim.printed = {}
+end)
+
+scenario("your own callouts go on the bar with a label and send their line", function()
+    local wsg, b = WSGForeverCallouts, WSGForeverCustomCallout1
+    check(not b:IsShown() and b:GetAttribute("macrotext") == "", "an empty custom slot should be hidden and send nothing")
+    GK.SetCustomCallout("wsg", 1, "HEAL", "need heals on FC")
+    check(b:IsShown() and b:GetAttribute("macrotext") == "/i need heals on FC", "custom callout wrong: " .. tostring(b:GetAttribute("macrotext")))
+    check(b.text:GetText():find("HEAL") ~= nil and wsg:GetHeight() == rowsTall(4), "custom callout should add a labelled row")
+    -- A label alone is kept for the settings window but shows nothing.
+    GK.SetCustomCallout("wsg", 2, "X", "")
+    check(not WSGForeverCustomCallout2:IsShown() and GK.CustomCallout("wsg", 2) == "X", "a half-written callout should be kept and hidden")
+    -- No label: the slot number stands in.
+    GK.SetCustomCallout("wsg", 3, "", "go mid")
+    check(WSGForeverCustomCallout3.text:GetText():find("3") ~= nil, "a callout with no label should show its number")
+    -- Typed text cannot break out of its one chat line, or run on for ever.
+    GK.SetCustomCallout("wsg", 4, "TOOLONG", "  one\n/cast Hearthstone |cffff0000red  ")
+    local label, msg = GK.CustomCallout("wsg", 4)
+    check(label == "TOOL" and msg == "one /cast Hearthstone  cffff0000red", "text not cleaned: [" .. label .. "] [" .. msg .. "]")
+    GK.SetCustomCallout("wsg", 5, "", string.rep("a", 199) .. "\195\169\195\169")
+    local _, long = GK.CustomCallout("wsg", 5)
+    check(#long == 199, "a long line should be cut before a split letter, is " .. #long)
+    -- Each can carry its own icon; without one it has the stock icon.
+    local stock = b.icon:GetTexture()
+    GK.SetCustomCalloutIcon("wsg", 1, 132333)
+    check(b.icon:GetTexture() == 132333 and select(3, GK.CustomCallout("wsg", 1)) == 132333, "a picked icon should show on the button")
+    check(WSGForeverCustomCallout3.icon:GetTexture() == stock and stock ~= nil, "a callout with no icon picked should keep the stock one")
+    GK.SetCustomCallout("wsg", 1, "HEAL", "need heals now")
+    check(b.icon:GetTexture() == 132333, "retyping the line must not lose the icon")
+    GK.SetCustomCalloutIcon("wsg", 6, "INV_Misc_QuestionMark")
+    check(select(3, GK.CustomCallout("wsg", 6)) == "Interface\\Icons\\INV_Misc_QuestionMark" and not WSGForeverCustomCallout6:IsShown(),
+        "an icon picked first should be kept, under the icons folder, without showing a button")
+    GK.SetCustomCallout("wsg", 6, "", "")
+    check(select(3, GK.CustomCallout("wsg", 6)) ~= stock, "leaving empty boxes must not drop an icon already picked")
+    GK.DeleteCustomCallout("wsg", 6)
+    check(select(3, GK.CustomCallout("wsg", 6)) == stock and GK.db.customCallouts.wsg[6] == nil, "deleting a callout should drop its icon too")
+    -- Ten on the five-wide Arathi bar wrap into two rows.
+    for i = 1, 10 do GK.SetCustomCallout("ab", i, "C" .. i, "custom " .. i) end
+    check(WSGForeverABCallouts:GetHeight() == rowsTall(6) and WSGForeverABCallouts:GetWidth() == 5 * 36 - 2, "ten custom callouts should wrap on the Arathi bar")
+    check(WSGForeverABCustomCallout10:GetAttribute("macrotext") == "/i custom 10", "last Arathi custom callout wrong")
+    -- In combat nothing moves; it catches up afterwards, with one notice.
+    sim.inCombat = true
+    sim.printed = {}
+    GK.DeleteCustomCallout("wsg", 1)
+    GK.SetCalloutOff("WSGForeverCallout1", true)
+    check(b:IsShown() and WSGForeverCallout1:IsShown(), "the bar changed during combat")
+    local notices = 0
+    for _, line in ipairs(sim.printed) do if line:find("when the fight ends") then notices = notices + 1 end end
+    check(notices == 1, "expected one notice about combat, got " .. notices)
+    sim.inCombat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
+    check(not b:IsShown() and not WSGForeverCallout1:IsShown() and b:GetAttribute("macrotext") == "", "the bar did not catch up after combat")
+    -- Putting the built-in callouts back leaves your own alone.
+    GK.RestoreCallouts("wsg")
+    check(WSGForeverCallout1:IsShown() and WSGForeverCustomCallout3:IsShown() and GK.CustomCallout("wsg", 4) == "TOOL", "putting callouts back must not delete your own")
+    deleteMine("wsg")
+    deleteMine("ab")
+    check(wsg:GetHeight() == rowsTall(3) and WSGForeverABCallouts:GetHeight() == rowsTall(4), "the bars did not go back to full size")
+    sim.printed = {}
+end)
+
+scenario("the Callouts tab takes callouts off, saves what is typed, and never deletes your own in bulk", function()
+    local slash, ed = SlashCmdList.WSGFOREVER, GK.CalloutEditor
+    slash("bar")
+    check(sim.showing("Your own callouts") ~= nil, "/fc bar did not open the Callouts tab")
+    check(ed.grids.wsg:IsShown() and not ed.grids.ab:IsShown(), "it should start on the Warsong bar")
+    check(#ed.grids.wsg.tiles == 26 and #ed.grids.ab.tiles == 20 and #ed.slots == 10, "the tab is missing buttons or slots")
+    -- Click a tile: off the bar. Again: back on.
+    local tile = ed.grids.wsg.tiles[1]
+    tile.scripts.OnClick(tile)
+    check(GK.CalloutIsOff("WSGForeverCallout1") and not WSGForeverCallout1:IsShown(), "clicking a tile did not take the callout off")
+    tile.scripts.OnEnter(tile)
+    check(sim.tip[1] == "EFC Is Alliance Flag Room" and sim.tip[2]:find("put it back") ~= nil, "tile tooltip wrong")
+    tile.scripts.OnClick(tile)
+    check(not GK.CalloutIsOff("WSGForeverCallout1") and WSGForeverCallout1:IsShown(), "clicking again did not put it back")
+    -- Type a callout into the first slot of the Arathi bar.
+    ed.picks.ab.scripts.OnClick(ed.picks.ab)
+    check(ed.grids.ab:IsShown() and not ed.grids.wsg:IsShown(), "picking Arathi Basin did not switch the grid")
+    local s = ed.slots[1]
+    s.label:SetText("GO")
+    s.label.scripts.OnEditFocusLost(s.label) -- tabbing on to the message
+    check(GK.CustomCallout("ab", 1) == "GO" and not WSGForeverABCustomCallout1:IsShown(), "a label alone should be saved, not shown")
+    s.msg:SetText("all go Blacksmith")
+    s.msg.scripts.OnEditFocusLost(s.msg)
+    check(WSGForeverABCustomCallout1:IsShown() and WSGForeverABCustomCallout1:GetAttribute("macrotext") == "/i all go Blacksmith", "typed callout not on the bar")
+    check(s.clear:IsShown() and s.label:GetText() == "GO", "the slot should show what was saved")
+    -- Escape drops what was typed since.
+    s.msg:SetText("something else")
+    s.msg.scripts.OnEscapePressed(s.msg)
+    s.msg.scripts.OnEditFocusLost(s.msg)
+    check(s.msg:GetText() == "all go Blacksmith", "Escape should put back the saved line")
+    -- The other bar has its own slots.
+    ed.picks.wsg.scripts.OnClick(ed.picks.wsg)
+    check(s.msg:GetText() == "" and not s.clear:IsShown(), "the Warsong slots should be empty")
+    ed.picks.ab.scripts.OnClick(ed.picks.ab)
+    check(s.msg:GetText() == "all go Blacksmith", "the Arathi slot was lost switching bars")
+    -- The icon button shows the callout's icon; with no picker to borrow
+    -- (as here) a click says so and changes nothing.
+    GK.SetCustomCalloutIcon("ab", 1, 134420)
+    s:Sync()
+    check(s.icon.tex:GetTexture() == 134420, "the slot should show the callout's icon")
+    sim.printed = {}
+    s.icon.scripts.OnClick(s.icon)
+    check(table.concat(sim.printed, " "):find("no icon picker") ~= nil and select(3, GK.CustomCallout("ab", 1)) == 134420, "without the game's picker the icon button should only say so")
+    sim.printed = {}
+    -- The x empties a slot.
+    s.clear.scripts.OnClick(s.clear)
+    check(not WSGForeverABCustomCallout1:IsShown() and s.label:GetText() == "" and not s.clear:IsShown(), "x did not empty the slot")
+    -- "Put them all back" shows only when a callout is off this bar, and
+    -- never deletes one of your own: those go one at a time, by their x.
+    ed:Sync()
+    check(not ed.restore:IsShown(), "with nothing off the bar the button should not show")
+    GK.SetCalloutOff("WSGForeverCallout2", true)
+    GK.SetCalloutOff("WSGForeverABCallout2", true)
+    GK.SetCustomCallout("ab", 2, "A", "b")
+    ed:Sync()
+    check(ed.restore:IsShown(), "the button should show on the changed Arathi bar")
+    ed.restore.scripts.OnClick(ed.restore)
+    check(not GK.CalloutIsOff("WSGForeverABCallout2") and GK.CustomCallout("ab", 2) == "A" and WSGForeverABCustomCallout2:IsShown(), "putting callouts back deleted a custom one")
+    check(GK.CalloutIsOff("WSGForeverCallout2") and not ed.restore:IsShown(), "putting callouts back touched the other bar, or the button stayed")
+    ed.slots[2].clear.scripts.OnClick(ed.slots[2].clear)
+    check(GK.CustomCallout("ab", 2) == "", "the second slot's x did not delete it")
+    GK.RestoreCallouts("wsg")
+    ed.picks.wsg.scripts.OnClick(ed.picks.wsg)
+    slash("bar")
+    check(sim.showing("Your own callouts") == nil, "/fc bar did not close the open tab")
+    sim.printed = {}
+end)
+
 -- Key bindings and the group version check ------------------------------------------
 
 scenario("every key binding presses a button that exists and has a name in the menu", function()
@@ -722,7 +911,7 @@ scenario("every key binding presses a button that exists and has a name in the m
             check(_G[button] ~= nil, "binding presses a button that does not exist: " .. button)
         end
     end
-    check(n == 52 and clicks == 50, "expected 52 bindings with 50 button presses, got " .. n .. " and " .. clicks)
+    check(n == 72 and clicks == 70, "expected 72 bindings with 70 button presses, got " .. n .. " and " .. clicks)
     check(BINDING_HEADER_WSGFOREVER == "WSGForever", "bindings header missing")
     check(WSGForeverCallout1.msg == "EFC Is Alliance Flag Room" and WSGForeverCallout26.msg:find("LOW") ~= nil, "callout buttons out of order")
     -- the carrier keys point at the carrier slot once someone is carrying
@@ -818,6 +1007,38 @@ scenario("the group version check hears others, ignores itself, and mentions a n
     SlashCmdList.WSGFOREVER("who")
     local listed = table.concat(sim.printed, " | ")
     check(listed:find("Hella Slick  0.8.0") and listed:find("You have version 0.6.0"), "who list wrong: " .. listed)
+    sim.printed = {}
+end)
+
+scenario("the game's carrier frames can be hidden: off screen and invisible, and they stay that way", function()
+    local slash = SlashCmdList.WSGFOREVER
+    local c = ArenaEnemyFramesContainer
+    check(GK.db.hideBlizzCarriers == false, "hiding should be off by default")
+    sim.setCarrier(1, "arena1")
+    slash("hidefc")
+    sim.run(0.3)
+    check(GK.db.hideBlizzCarriers == true, "/fc hidefc did not turn hiding on")
+    check(c:GetAlpha() == 0 and c.pointX == -5000, "the carrier frames are still on screen")
+    -- Still shown as far as the game goes: the flag tracking counts on it.
+    check(ArenaEnemyMatchFrame1:IsVisible(), "hiding must not hide the frames from the flag tracking")
+    check(GK.CarrierFramesRight() == nil, "hidden frames should not push other text aside")
+    -- The game puts them back when a flag changes hands; they go away again.
+    c:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -100, -200)
+    sim.run(0.3)
+    check(c.pointX == -5000, "the frames came back after the game laid them out again")
+    -- In combat they cannot move, but they stay invisible.
+    sim.inCombat = true
+    c:SetAlpha(1)
+    c:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -100, -200)
+    check(c:GetAlpha() == 0, "the frames flashed back in combat")
+    sim.inCombat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
+    sim.run(0.3)
+    check(c.pointX == -5000, "the frames were not parked again after combat")
+    slash("hidefc")
+    sim.run(0.3)
+    check(c:GetAlpha() == 1 and c.pointX ~= -5000, "turning hiding off did not bring the frames back")
+    sim.setCarrier(1, nil)
     sim.printed = {}
 end)
 

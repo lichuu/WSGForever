@@ -1,7 +1,8 @@
 local _, GK = ...
 
--- A minimap button and the addon's window, which has two tabs: settings and
--- match history. The settings page also shows under Options > AddOns.
+-- A minimap button and the addon's window, which has three tabs: settings,
+-- callouts (CalloutEditor.lua) and match history. The settings page also
+-- shows under Options > AddOns.
 -- Everything on it is also a /fc command; both change the same saved settings.
 
 local Options = {}
@@ -19,6 +20,8 @@ local SECTIONS = {
             "Health next to the carrier names, and a countdown when a flag is dropped." },
         { "moveBlizzCarriers", "Carrier frames beside the flags", "The game's carrier frames, by the score.",
             "Moves the game's carrier frames up next to the score. Reload to undo." },
+        { "hideBlizzCarriers", "Hide the game's carrier frames", "Takes the game's carrier frames off the screen.",
+            "Hides the game's own carrier frames. Carrier health then shows by the flags, and the key bindings still target and ping the carriers. Changes when you are out of combat. Reload to bring them back." },
         { "fcNames", "Clickable carrier names", "Our own carrier names. Click to target.",
             "WSGForever's own carrier names. Click one to target the carrier." },
         { "efcLowAlert", "Enemy carrier low warning", "A red banner under 50% health.",
@@ -28,7 +31,7 @@ local SECTIONS = {
     } },
     { "Battleground", {
         { "callouts", "Callout bar", "One-click callouts to battleground chat.",
-            "One-click location callouts to battleground chat." },
+            "One-click location callouts to battleground chat. The Callouts tab chooses which are on the bar and adds your own." },
         { "enemies", "Enemy frames", "Enemy team with class, health and range.",
             "The enemy team with class, health and range. Left click targets, right click focuses, middle click pings. Not shown in Alterac Valley, where the teams are too big for a list." },
         { "enemyNames", "Enemy names", "Names on the enemy frames.",
@@ -483,8 +486,9 @@ local function BuildWindow()
     version:SetPoint("RIGHT", close, "LEFT", -6, 0)
     version:SetText(GK.Version() == "dev" and "development copy" or ("version " .. GK.Version()))
 
-    -- Two tabs, each with its own body below the title bar.
-    local body = { settings = CreateFrame("Frame", nil, f), history = CreateFrame("Frame", nil, f) }
+    -- Three tabs, each with its own body below the title bar.
+    local body = { settings = CreateFrame("Frame", nil, f), callouts = CreateFrame("Frame", nil, f),
+        history = CreateFrame("Frame", nil, f) }
     for _, b in pairs(body) do
         b:SetPoint("TOPLEFT", 0, -35)
         b:SetPoint("BOTTOMRIGHT")
@@ -495,7 +499,8 @@ local function BuildWindow()
     credit:SetPoint("BOTTOM", 0, 10)
     credit:SetText("made with love, by |cff40ff40<bad girls club>|r")
     local historyHeight = GK.modules.History:BuildView(body.history, PAD, -16) + 16
-    f:SetSize(PAGE_W, 35 + math.max(settingsHeight, historyHeight) + 8)
+    local calloutsHeight = GK.CalloutEditor:Build(body.callouts, PAD, -16, COL_W * 2 + 20) + 16
+    f:SetSize(PAGE_W, 35 + math.max(settingsHeight, calloutsHeight, historyHeight) + 8)
 
     local tabs = {}
     local function MakeTab(name, label, after)
@@ -514,17 +519,19 @@ local function BuildWindow()
         tabs[name] = t
         return t
     end
-    MakeTab("history", "Match history", MakeTab("settings", "Settings", title))
+    MakeTab("history", "Match history", MakeTab("callouts", "Callouts", MakeTab("settings", "Settings", title)))
 
     function f.Select(name)
         f.tab = name
         for n, b in pairs(body) do b:SetShown(n == name) end
+        GK.CalloutEditor:ClosePicker()
         for n, t in pairs(tabs) do
             t.line:SetShown(n == name)
             if n == name then t.text:SetTextColor(1, 1, 1) else t.text:SetTextColor(0.6, 0.6, 0.65) end
         end
         Options:Sync()
         if name == "history" then GK.modules.History:Update() end
+        if name == "callouts" then GK.CalloutEditor:Sync() end
     end
     f.Select("settings")
     return f
@@ -549,7 +556,7 @@ local function RegisterWithGame()
     Settings.RegisterAddOnCategory(category)
 end
 
--- Shows the window on a tab ("settings" or "history").
+-- Shows the window on a tab ("settings", "callouts" or "history").
 function Options:Open(tab)
     if not window then window = BuildWindow() end
     window:Show()
@@ -659,4 +666,5 @@ end
 
 function Options:Refresh()
     self:Sync()
+    if window and window.tab == "callouts" then GK.CalloutEditor:Sync() end
 end

@@ -6,6 +6,14 @@
 - An error the addon catches is now also handed to the game's error handler, so the Lua error window and collectors such as BugSack show it with its file and line. It still prints one line in chat.
 - Settings saved by an older version are now updated once and remembered as updated, instead of being checked on every login. Nothing changes for your saved settings.
 
+## 1.1.1
+- A setting to hide the game's own carrier frames (Settings, under Flag carriers, or `/fc hidefc`). Carrier health then shows by the flags, and the key bindings still target and ping the carriers.
+
+## 1.1.0
+- A Callouts tab in the settings window (`/fc bar`) to choose what is on each callout bar. Click a callout to take it off and the bar closes up around it, so an Arathi Basin bar with only INC and SAFE is two rows. A callout that is off the bar still works from its key binding.
+- Your own callouts: up to ten for each bar, each with a short label, the line it sends and an icon you choose from the game's own icon picker, the one the macro window uses. They sit in a row at the bottom of the bar and can be bound to keys under Key Bindings > WSGForever.
+- Ending the preview now also locks the frames. Before, if the frames were unlocked for moving as well, turning the preview off left everything on screen.
+
 ## 1.0.1
 - `/fc ad` now adds a small AD button to the callout bars (and `/fc ad` again removes it). One click tells your team about WSGForever, like any other callout, at any point in a match. The 1.0.0 version typed the line into your chat box, which the game only sent before the gates opened. It can also be bound to a key under Key Bindings > WSGForever.
 - The enemy frames are no longer shown in Alterac Valley, where the list could only hold fifteen of the forty enemies.

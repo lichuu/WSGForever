@@ -1,2 +1,1 @@
-- `/fc ad` now adds a small AD button to the callout bars (and `/fc ad` again removes it). One click tells your team about WSGForever, like any other callout, at any point in a match. The 1.0.0 version typed the line into your chat box, which the game only sent before the gates opened. It can also be bound to a key under Key Bindings > WSGForever.
-- The enemy frames are no longer shown in Alterac Valley, where the list could only hold fifteen of the forty enemies.
+- A setting to hide the game's own carrier frames (Settings, under Flag carriers, or `/fc hidefc`). Carrier health then shows by the flags, and the key bindings still target and ping the carriers.
