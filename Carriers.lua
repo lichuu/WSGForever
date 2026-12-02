@@ -555,8 +555,9 @@ local function UpdateFlag(flag, units)
 
     local unit = s.unit or (s.holder and units[s.holder])
     if not unit then unit = isEFC and GK.EnemyCarrierUnit() or (not isEFC and FriendlyCarrierUnit()) or nil end
-    -- Blizzard's carrier frames already show HP when we move them up here.
-    if unit and not GK.db.moveBlizzCarriers then
+    -- Blizzard's carrier frames already show HP when we move them up here,
+    -- unless they are hidden.
+    if unit and (GK.db.hideBlizzCarriers or not GK.db.moveBlizzCarriers) then
         GK.SetHealthText(label, unit, "pct")
     else
         label:SetText("")

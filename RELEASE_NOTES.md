@@ -1,3 +1,1 @@
-- A Callouts tab in the settings window (`/fc bar`) to choose what is on each callout bar. Click a callout to take it off and the bar closes up around it, so an Arathi Basin bar with only INC and SAFE is two rows. A callout that is off the bar still works from its key binding.
-- Your own callouts: up to ten for each bar, each with a short label, the line it sends and an icon you choose from the game's own icon picker, the one the macro window uses. They sit in a row at the bottom of the bar and can be bound to keys under Key Bindings > WSGForever.
-- Ending the preview now also locks the frames. Before, if the frames were unlocked for moving as well, turning the preview off left everything on screen.
+- A setting to hide the game's own carrier frames (Settings, under Flag carriers, or `/fc hidefc`). Carrier health then shows by the flags, and the key bindings still target and ping the carriers.

@@ -20,6 +20,8 @@ local SECTIONS = {
             "Health next to the carrier names, and a countdown when a flag is dropped." },
         { "moveBlizzCarriers", "Carrier frames beside the flags", "The game's carrier frames, by the score.",
             "Moves the game's carrier frames up next to the score. Reload to undo." },
+        { "hideBlizzCarriers", "Hide the game's carrier frames", "Takes the game's carrier frames off the screen.",
+            "Hides the game's own carrier frames. Carrier health then shows by the flags, and the key bindings still target and ping the carriers. Changes when you are out of combat. Reload to bring them back." },
         { "fcNames", "Clickable carrier names", "Our own carrier names. Click to target.",
             "WSGForever's own carrier names. Click one to target the carrier." },
         { "efcLowAlert", "Enemy carrier low warning", "A red banner under 50% health.",

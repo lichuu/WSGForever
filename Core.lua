@@ -13,6 +13,7 @@ local defaults = {
     carriers = true,
     fcNames = false, -- Blizzard already shows clickable carrier names
     moveBlizzCarriers = true, -- move Blizzard's carrier frames by the flags
+    hideBlizzCarriers = false, -- keep Blizzard's carrier frames off the screen
 
     efcLowAlert = true,
     raidFlag = true,
@@ -449,6 +450,7 @@ local toggleList = {
     { "carriers", "carriers", "carrier HP and flag drop timer by the flags" },
     { "fcnames", "fcNames", "WSGForever's own clickable carrier names" },
     { "blizzfc", "moveBlizzCarriers", "move Blizzard's carrier frames by the flags (reload to undo)" },
+    { "hidefc", "hideBlizzCarriers", "hide Blizzard's carrier frames (reload to undo)" },
     { "lowalert", "efcLowAlert", "red EFC LOW banner under 50% HP" },
     { "fcicon", "raidFlag", "flag icon on your carrier's raid frame" },
     { "rez", "rezTimer", "graveyard rez timer" },

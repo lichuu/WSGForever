@@ -1010,6 +1010,38 @@ scenario("the group version check hears others, ignores itself, and mentions a n
     sim.printed = {}
 end)
 
+scenario("the game's carrier frames can be hidden: off screen and invisible, and they stay that way", function()
+    local slash = SlashCmdList.WSGFOREVER
+    local c = ArenaEnemyFramesContainer
+    check(GK.db.hideBlizzCarriers == false, "hiding should be off by default")
+    sim.setCarrier(1, "arena1")
+    slash("hidefc")
+    sim.run(0.3)
+    check(GK.db.hideBlizzCarriers == true, "/fc hidefc did not turn hiding on")
+    check(c:GetAlpha() == 0 and c.pointX == -5000, "the carrier frames are still on screen")
+    -- Still shown as far as the game goes: the flag tracking counts on it.
+    check(ArenaEnemyMatchFrame1:IsVisible(), "hiding must not hide the frames from the flag tracking")
+    check(GK.CarrierFramesRight() == nil, "hidden frames should not push other text aside")
+    -- The game puts them back when a flag changes hands; they go away again.
+    c:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -100, -200)
+    sim.run(0.3)
+    check(c.pointX == -5000, "the frames came back after the game laid them out again")
+    -- In combat they cannot move, but they stay invisible.
+    sim.inCombat = true
+    c:SetAlpha(1)
+    c:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -100, -200)
+    check(c:GetAlpha() == 0, "the frames flashed back in combat")
+    sim.inCombat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
+    sim.run(0.3)
+    check(c.pointX == -5000, "the frames were not parked again after combat")
+    slash("hidefc")
+    sim.run(0.3)
+    check(c:GetAlpha() == 1 and c.pointX ~= -5000, "turning hiding off did not bring the frames back")
+    sim.setCarrier(1, nil)
+    sim.printed = {}
+end)
+
 -- Release pages show RELEASE_NOTES.md, which must be the newest version's notes.
 current = "release notes"
 count = count + 1

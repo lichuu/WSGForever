@@ -87,7 +87,9 @@ function methods:GetEffectiveScale() return 1 end
 function methods:GetFrameLevel() return 1 end
 function methods:GetFrameStrata() return "MEDIUM" end
 function methods:GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
-function methods:SetPoint(_, rel) if type(rel) == "table" then self.anchoredTo = rel end end
+function methods:SetPoint(_, rel, _, x, y) if type(rel) == "table" then self.anchoredTo = rel end self.pointX, self.pointY = x, y end
+function methods:SetAlpha(a) self.alpha = a end
+function methods:GetAlpha() return self.alpha or 1 end
 function methods:ClearAllPoints() self.anchoredTo = nil end
 function methods:GetCenter() return 500, 500 end
 function methods:GetRight() return 600 end
@@ -262,7 +264,8 @@ function AbbreviateNumbers(n) return tostring(n) end
 
 -- The game's own carrier frames: shown whenever a carrier slot is filled,
 -- even when the slot's details are hidden from addons.
-for i = 1, 2 do CreateFrame("Frame", "ArenaEnemyMatchFrame" .. i):Hide() end
+CreateFrame("Frame", "ArenaEnemyFramesContainer")
+for i = 1, 2 do CreateFrame("Frame", "ArenaEnemyMatchFrame" .. i, ArenaEnemyFramesContainer):Hide() end
 function sim.setCarrier(slot, unit)
     sim.units["arena" .. slot] = unit
     _G["ArenaEnemyMatchFrame" .. slot]:SetShown(unit ~= nil)

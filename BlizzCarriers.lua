@@ -45,7 +45,7 @@ end
 -- Right edge of the carrier frames in screen units, when they sit by the
 -- flags and one is showing, so other text can be kept clear of them.
 function GK.CarrierFramesRight()
-    if not GK.db.moveBlizzCarriers then return nil end
+    if GK.db.hideBlizzCarriers or not GK.db.moveBlizzCarriers then return nil end
     local right
     for i = 1, 2 do
         local f = _G["ArenaEnemyMatchFrame" .. i]
@@ -68,10 +68,33 @@ local function Place()
     end
 end
 
+-- Hidden means invisible and parked off the screen, not :Hide(): the frames
+-- stay "shown" to the game, which the flag tracking reads to know a carrier
+-- slot is filled. Invisible can be set in combat; moving has to wait.
+local parked = false
+local function Fade(c)
+    if GK.db.hideBlizzCarriers then
+        c:SetAlpha(0)
+    elseif parked then
+        c:SetAlpha(1)
+    end
+end
+
 function PlaceUnsafe()
-    if not GK.db.moveBlizzCarriers or InCombatLockdown() or moving then return end
     local c = Container()
     if not c or not anchor then return end
+    Fade(c)
+    if InCombatLockdown() or moving then return end
+    if GK.db.hideBlizzCarriers then
+        moving = true
+        parked = true
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", -5000, -5000)
+        moving = false
+        return
+    end
+    parked = false
+    if not GK.db.moveBlizzCarriers then return end
     moving = true
     -- Default: just right of the flag rows (leaving room for Blizzard's
     -- carried-flag icon). A spot you dragged to wins.
@@ -108,7 +131,7 @@ local function Hook()
     hooked = true
     -- Blizzard's layout puts the frames back on the right; move them again.
     hooksecurefunc(c, "SetPoint", function()
-        if not moving then C_Timer.After(0, Place) end
+        if not moving then pcall(Fade, c); C_Timer.After(0, Place) end
     end)
 end
 
@@ -152,7 +175,7 @@ function Carriers:Debug()
     local count = TopFlagCount()
     GK.Print("flag count text: " .. (count and ("found: " .. tostring(GK.Plain(count:GetText()))) or "NOT FOUND"))
     GK.Print("saved carrier position: " .. (GK.db.positions["Carrier frames"] and "yes (use /fc reset)" or "no"))
-    GK.Print("move enabled: " .. tostring(GK.db.moveBlizzCarriers) .. ", in combat: " .. tostring(InCombatLockdown()))
+    GK.Print("hidden: " .. tostring(GK.db.hideBlizzCarriers) .. ", move enabled: " .. tostring(GK.db.moveBlizzCarriers) .. ", in combat: " .. tostring(InCombatLockdown()))
 end
 
 function Carriers:OutOfCombat()
