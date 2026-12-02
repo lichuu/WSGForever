@@ -20,4 +20,5 @@ RaidFlag.lua
 BattleMap.lua
 History.lua
 Peers.lua
+CalloutEditor.lua
 Options.lua

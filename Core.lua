@@ -30,6 +30,8 @@ local defaults = {
     queueSound = false, -- ding on a queue pop, heard with sound effects muted
     enemyNames = true, -- names on the enemy frames
     adButton = false, -- /fc ad: a button on the callout bar that tells your team about the addon
+    calloutsOff = {}, -- built-in callouts taken off the bars, by button name
+    customCallouts = {}, -- your own callouts: [bar][slot] = { label, msg }
     enemyStyle = "flat", -- look of the enemy frames, one of GK.enemyStyles
     minimapButton = true,
     minimapAngle = 205, -- degrees around the minimap
@@ -418,6 +420,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         end
         GK.SetLocked(GK.db.locked)
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if GK.FinishPendingLock then GK.FinishPendingLock() end
         if pendingRefresh then GK.Refresh() end
         for name, mod in pairs(GK.modules) do
             if mod.OutOfCombat then
@@ -521,6 +524,7 @@ local function Help()
     print("  /fc                - open the settings window")
     print("  /fc history        - open the match history")
     print("  /fc who            - who in your group has WSGForever, and their version")
+    print("  /fc bar            - choose the callouts on your bars and write your own")
     print("  /fc ad             - add or remove a callout button that tells your team about WSGForever")
     print("  /fc unlock | lock  - move frames (scroll on them to resize)")
     print("  /fc test           - preview everything outside a battleground")
@@ -532,10 +536,31 @@ local function Help()
     print("  /fc debug          - what the carrier tracking can see, for bug reports")
 end
 
+-- Ending the preview also locks the frames. Either one keeps everything on
+-- screen, so turning off only the preview would seem to do nothing.
+local pendingLock = false
 function GK.SetTestMode(on)
     GK.testMode = on
-    GK.Print("Test mode " .. (on and "on" or "off"))
+    pendingLock = false
+    if not on and not GK.db.locked then
+        if InCombatLockdown() then
+            pendingLock = true
+            GK.Print("Preview off. The frames lock when combat ends.")
+            GK.Refresh()
+        else
+            GK.SetLocked(true)
+            GK.Print("Preview off, frames locked.")
+        end
+        return
+    end
+    GK.Print("Preview " .. (on and "on" or "off"))
     GK.Refresh()
+end
+
+function GK.FinishPendingLock()
+    if not pendingLock then return end
+    pendingLock = false
+    if not GK.testMode then GK.SetLocked(true) end
 end
 
 -- Puts every frame back where and how big it started.
@@ -577,6 +602,9 @@ SlashCmdList.WSGFOREVER = function(input)
     elseif cmd == "history" then
         local h = GK.modules.History
         if h then h:Toggle() end
+    elseif cmd == "bar" or cmd == "bars" then
+        local o = GK.modules.Options
+        if o then o:Toggle("callouts") end
     elseif cmd == "ad" then
         GK.Advertise()
     elseif cmd == "minimap" then

@@ -56,4 +56,24 @@
 	<Binding name="CLICK WSGForeverABCallout18:LeftButton" category="ADDONS"/>
 	<Binding name="CLICK WSGForeverABCallout19:LeftButton" category="ADDONS"/>
 	<Binding name="CLICK WSGForeverABCallout20:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout1:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout2:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout3:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout4:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout5:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout6:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout7:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout8:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout9:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverCustomCallout10:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout1:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout2:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout3:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout4:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout5:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout6:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout7:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout8:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout9:LeftButton" category="ADDONS"/>
+	<Binding name="CLICK WSGForeverABCustomCallout10:LeftButton" category="ADDONS"/>
 </Bindings>

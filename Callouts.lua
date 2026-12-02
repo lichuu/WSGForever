@@ -68,6 +68,24 @@ end
 NameButtons(rows, "WSGForeverCallout")
 NameButtons(abRows, "WSGForeverABCallout")
 
+-- Your own callouts: ten slots a bar, empty until one is written on the
+-- Callouts tab of the settings window. The slots are fixed because the Key
+-- Bindings menu is: each has a name and a binding whether it is used or not.
+local CUSTOM_MAX = 10
+local CUSTOM_ICON = ICONS .. "Ability_Warrior_BattleShout"
+local function CustomSpecs(prefix, bind)
+    local list = {}
+    for i = 1, CUSTOM_MAX do
+        list[i] = { name = prefix .. i, label = "", icon = CUSTOM_ICON, dim = true, custom = i }
+        _G["BINDING_NAME_CLICK " .. list[i].name .. ":LeftButton"] = bind .. " " .. i
+    end
+    return list
+end
+local customSpecs = {
+    wsg = CustomSpecs("WSGForeverCustomCallout", "Custom callout"),
+    ab = CustomSpecs("WSGForeverABCustomCallout", "AB custom callout"),
+}
+
 -- One more button, off unless you turn it on with /fc ad: a line about the
 -- addon for your team. It is a callout like the rest, so a click sends it
 -- at any point in a match, and it has a key binding of its own.
@@ -97,7 +115,8 @@ local function UpdateMacros()
     if InCombatLockdown() then return end
     local slash = ChatSlash()
     for _, b in ipairs(buttons) do
-        b:SetAttribute("macrotext", slash .. b.msg)
+        -- An empty custom slot sends nothing.
+        b:SetAttribute("macrotext", b.msg and (slash .. b.msg) or "")
     end
 end
 
@@ -128,48 +147,90 @@ local function MakeButton(parent, spec)
     b.text:SetText(spec.label)
 
     b:SetScript("OnEnter", function(self)
+        if not self.msg then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(spec.msg, 1, 1, 1, 1, true)
+        GameTooltip:SetText(self.msg, 1, 1, 1, 1, true)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", GameTooltip_Hide)
     return b
 end
 
--- One bar of callout buttons, movable under its own name.
-local function MakeBar(name, set, key, default)
-    local width = #set[1] * (SIZE + GAP) - GAP
-    local height = #set * (SIZE + GAP) - GAP
-    local f = CreateFrame("Frame", name, UIParent)
-    f:SetSize(width, height)
-    f:SetFrameStrata("LOW")
-    for r, row in ipairs(set) do
+-- Lays a bar out from the saved choices: built-in callouts that are turned
+-- off are left out and the rest of their row closes up, a row with nothing
+-- left goes, your own callouts follow in rows at the bottom, and the bar is
+-- sized to fit. Bars cannot change in combat. A callout that is off the bar
+-- still answers its key binding.
+local function Layout(f)
+    if InCombatLockdown() then return false end
+    local off, custom = GK.db.calloutsOff, GK.db.customCallouts[f.barKey]
+    local lines, cols = {}, 0
+    for _, row in ipairs(f.rows) do
+        local line = {}
+        for _, b in ipairs(row) do
+            b:SetShown(not off[b:GetName()])
+            if b:IsShown() then line[#line + 1] = b end
+        end
+        if #line > 0 then lines[#lines + 1] = line end
+        cols = math.max(cols, #line)
+    end
+    -- Your own, wrapped to the width of the bar (a narrow bar still gets
+    -- five across, so ten of them never make a tower).
+    local mine = {}
+    for i, b in ipairs(f.custom) do
+        local c = custom[i]
+        local on = c and c.msg and c.msg ~= ""
+        b.msg = on and c.msg or nil
+        b.icon:SetTexture(c and c.icon or CUSTOM_ICON)
+        b.text:SetText(on and (GOLD .. (c.label ~= "" and c.label or tostring(i))) or "")
+        b:SetShown(on and true or false)
+        if on then mine[#mine + 1] = b end
+    end
+    local wrap = math.max(cols, 5)
+    for i, b in ipairs(mine) do
+        if (i - 1) % wrap == 0 then lines[#lines + 1] = {} end
+        local line = lines[#lines]
+        line[#line + 1] = b
+        cols = math.max(cols, #line)
+    end
+    -- The ad button goes at the right-hand end of the last row where that
+    -- row has room; otherwise it gets a row of its own.
+    local adOn = GK.db.adButton and true or false
+    cols = math.max(cols, 1)
+    if adOn and not (lines[#lines] and cols - #lines[#lines] >= 2) then lines[#lines + 1] = {} end
+    local width = cols * (SIZE + GAP) - GAP
+    for r, line in ipairs(lines) do
         -- Centre short rows under the full ones.
-        local offset = (width - (#row * (SIZE + GAP) - GAP)) / 2
-        for c, spec in ipairs(row) do
-            local b = MakeButton(f, spec)
+        local offset = (width - (#line * (SIZE + GAP) - GAP)) / 2
+        for c, b in ipairs(line) do
+            b:ClearAllPoints()
             b:SetPoint("TOPLEFT", offset + (c - 1) * (SIZE + GAP), -(r - 1) * (SIZE + GAP))
         end
     end
-    -- The ad button goes at the right-hand end of the last row where that
-    -- row has room; otherwise it gets a row of its own, and the bar is that
-    -- much taller while it shows.
-    local last = #set
-    local ownRow = #set[last] == #set[1]
-    f.ad = MakeButton(f, AdSpec(name .. "Ad"))
-    f.ad:SetPoint("TOPLEFT", width - SIZE, -(ownRow and last or last - 1) * (SIZE + GAP))
-    f.ad:Hide()
-    f.plainHeight, f.adHeight = height, ownRow and height + SIZE + GAP or height
-    GK.MakeMovable(f, key, default)
-    return f
+    f.ad:SetShown(adOn)
+    f.ad:ClearAllPoints()
+    f.ad:SetPoint("TOPLEFT", width - SIZE, -(math.max(#lines, 1) - 1) * (SIZE + GAP))
+    -- With everything taken off, one button's worth is left to drag it by.
+    f:SetSize(width, math.max(#lines, 1) * (SIZE + GAP) - GAP)
+    return true
 end
 
--- Shows or hides the ad button on a bar. Bars cannot change in combat.
-local function SyncAd(f)
-    if InCombatLockdown() then return end
-    local on = GK.db.adButton and true or false
-    f.ad:SetShown(on)
-    f:SetHeight(on and f.adHeight or f.plainHeight)
+-- One bar of callout buttons, movable under its own name.
+local bars = {}
+local function MakeBar(name, set, key, default, barKey)
+    local f = CreateFrame("Frame", name, UIParent)
+    f:SetFrameStrata("LOW")
+    f.barKey, f.rows, f.custom = barKey, {}, {}
+    for r, row in ipairs(set) do
+        f.rows[r] = {}
+        for c, spec in ipairs(row) do f.rows[r][c] = MakeButton(f, spec) end
+    end
+    for i, spec in ipairs(customSpecs[barKey]) do f.custom[i] = MakeButton(f, spec) end
+    f.ad = MakeButton(f, AdSpec(name .. "Ad"))
+    Layout(f)
+    GK.MakeMovable(f, key, default)
+    bars[barKey] = f
+    return f
 end
 
 -- The key binding for the ad presses this hidden button, so it works
@@ -184,27 +245,112 @@ local function MakeAdBinding()
 end
 
 function Callouts:Init()
-    local f = MakeBar("WSGForeverCallouts", rows, "Callouts", { "CENTER", "CENTER", 460, -230 })
+    GK.db.customCallouts.wsg = GK.db.customCallouts.wsg or {}
+    GK.db.customCallouts.ab = GK.db.customCallouts.ab or {}
+    local f = MakeBar("WSGForeverCallouts", rows, "Callouts", { "CENTER", "CENTER", 460, -230 }, "wsg")
     self.frame = f
     MakeAdBinding()
-    self.abFrame = MakeBar("WSGForeverABCallouts", abRows, "AB callouts", { "CENTER", "CENTER", 460, -80 })
+    self.abFrame = MakeBar("WSGForeverABCallouts", abRows, "AB callouts", { "CENTER", "CENTER", 460, -80 }, "ab")
 
     f:RegisterEvent("GROUP_ROSTER_UPDATE")
     f:SetScript("OnEvent", GK.Safe("Callouts event", UpdateMacros))
     UpdateMacros()
 end
 
-function Callouts:OutOfCombat()
+-- Choosing what is on the bars (the Callouts tab of the settings window) ----
+
+-- Typed text made safe for one line of a macro: no line breaks or colour
+-- codes, trimmed, and cut to length without splitting a letter in two.
+local function Clean(text, max)
+    text = tostring(text or ""):gsub("[%c|]", " ")
+    text = text:gsub("^%s+", ""):gsub("%s+$", "")
+    if #text > max then
+        local cut = max
+        while cut > 0 and text:byte(cut + 1) >= 128 and text:byte(cut + 1) < 192 do cut = cut - 1 end
+        text = text:sub(1, cut):gsub("%s+$", "")
+    end
+    return text
+end
+
+local toldWaiting = false
+local function Apply()
+    if InCombatLockdown() then
+        if not toldWaiting then GK.Print("The bar can't change in combat; it will update when the fight ends.") end
+        toldWaiting = true
+        return
+    end
+    for _, f in pairs(bars) do Layout(f) end
     UpdateMacros()
-    SyncAd(self.frame)
-    SyncAd(self.abFrame)
+end
+
+-- The bars as the settings window needs them: "wsg" and "ab", each with its
+-- rows of built-in buttons (f.rows) and its ten custom slots (f.custom).
+function GK.CalloutBar(barKey) return bars[barKey] end
+GK.CALLOUT_LABEL_MAX, GK.CALLOUT_MSG_MAX = 4, 200
+
+function GK.CalloutIsOff(name) return GK.db.calloutsOff[name] and true or false end
+function GK.SetCalloutOff(name, off)
+    GK.db.calloutsOff[name] = off and true or nil
+    Apply()
+end
+
+-- What is saved in a custom slot: label and message, both "" when empty,
+-- and its icon (the stock one until another is picked).
+function GK.CustomCallout(barKey, i)
+    local c = GK.db.customCallouts[barKey][i]
+    return c and c.label or "", c and c.msg or "", c and c.icon or CUSTOM_ICON
+end
+-- A slot with a message is a button on the bar. A label or an icon on its
+-- own is kept (the rest may be on its way) but shows nothing.
+function GK.SetCustomCallout(barKey, i, label, msg)
+    label, msg = Clean(label, GK.CALLOUT_LABEL_MAX), Clean(msg, GK.CALLOUT_MSG_MAX)
+    local slots = GK.db.customCallouts[barKey]
+    local icon = slots[i] and slots[i].icon
+    slots[i] = (label ~= "" or msg ~= "" or icon) and { label = label, msg = msg, icon = icon } or nil
+    Apply()
+end
+-- An icon as the game names it: a file number, or a path. A bare name from
+-- the game's icon list gets the icons folder put in front of it.
+function GK.SetCustomCalloutIcon(barKey, i, icon)
+    if type(icon) == "string" then
+        icon = Clean(icon, 120)
+        if icon == "" then icon = nil elseif not icon:find("[\\/]") then icon = ICONS .. icon end
+    elseif type(icon) ~= "number" then
+        icon = nil
+    end
+    local slots = GK.db.customCallouts[barKey]
+    local c = slots[i] or { label = "", msg = "" }
+    c.icon = icon
+    slots[i] = (c.label ~= "" or c.msg ~= "" or icon) and c or nil
+    Apply()
+end
+function GK.DeleteCustomCallout(barKey, i)
+    GK.db.customCallouts[barKey][i] = nil
+    Apply()
+end
+
+-- Every built-in callout back on the bar. Your own are never deleted in
+-- bulk: each has its own button on the Callouts tab.
+function GK.RestoreCallouts(barKey)
+    for _, row in ipairs(bars[barKey].rows) do
+        for _, b in ipairs(row) do GK.db.calloutsOff[b:GetName()] = nil end
+    end
+    Apply()
+end
+
+function Callouts:OutOfCombat()
+    toldWaiting = false
+    -- The layout decides what each custom slot says, so it goes first.
+    Layout(self.frame)
+    Layout(self.abFrame)
+    UpdateMacros()
 end
 
 function Callouts:Refresh()
     if not self.frame then return end
+    Layout(self.frame)
+    Layout(self.abFrame)
     UpdateMacros()
-    SyncAd(self.frame)
-    SyncAd(self.abFrame)
     -- Until it has been dragged somewhere of its own, the Arathi Basin bar
     -- takes the Warsong bar's spot (same bottom right corner): the two are
     -- never needed at once, and that spot is already clear on your screen.
