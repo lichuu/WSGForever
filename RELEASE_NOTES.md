@@ -1,1 +1,1 @@
-- A setting to hide the game's own carrier frames (Settings, under Flag carriers, or `/fc hidefc`). Carrier health then shows by the flags, and the key bindings still target and ping the carriers.
+- Arathi Basin bar: the Blacksmith is now the middle column, as it is on the map (Stables, Lumber Mill, Blacksmith, Gold Mine, Farm). Key bindings are unchanged.

@@ -735,6 +735,10 @@ scenario("Arathi Basin shows its own callout bar, and Warsong Gulch its own", fu
     check(WSGForeverABCallouts:IsShown() and not WSGForeverCallouts:IsShown(), "Arathi Basin should show only its own bar")
     check(WSGForeverABCallout1:GetAttribute("macrotext") == "/i INC Stables", "first AB callout wrong: " .. tostring(WSGForeverABCallout1:GetAttribute("macrotext")))
     check(WSGForeverABCallout20.msg == "HELP at Farm" and WSGForeverABCallout13.msg == "Lumber Mill SAFE", "AB callouts out of order")
+    -- The Blacksmith is the middle column on the bar; its button keeps its name, so key bindings stay put.
+    local abRow = GK.CalloutBar("ab").rows[1]
+    check(abRow[3].name == "WSGForeverABCallout2" and abRow[3].msg == "INC Blacksmith" and abRow[2].msg == "INC Lumber Mill",
+        "the Blacksmith should be the middle column")
     sim.zone, sim.instanceID = nil, nil
     sim.fire("PLAYER_ENTERING_WORLD")
     check(WSGForeverCallouts:IsShown() and not WSGForeverABCallouts:IsShown(), "back in Warsong Gulch the bars did not switch")

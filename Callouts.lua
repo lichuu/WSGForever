@@ -67,6 +67,12 @@ local function NameButtons(set, prefix)
 end
 NameButtons(rows, "WSGForeverCallout")
 NameButtons(abRows, "WSGForeverABCallout")
+-- On the bar the Blacksmith sits in the middle column, as it does on the map:
+-- Stables, Lumber Mill, Blacksmith, Gold Mine, Farm. The names above keep the
+-- older order, so key bindings and callouts taken off the bar are unchanged.
+for _, row in ipairs(abRows) do
+    row[2], row[3] = row[3], row[2]
+end
 
 -- Your own callouts: ten slots a bar, empty until one is written on the
 -- Callouts tab of the settings window. The slots are fixed because the Key
