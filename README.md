@@ -38,7 +38,7 @@ Take off the callouts you never press and the bar closes up around them: an Arat
 
 ![The Callouts tab of the settings window](media/gallery/callouts-tab.jpg)
 
-It is all on the Callouts tab of the settings window, or `/fc bar`. Drag a callout to any square of the board to move it, so the bar is laid out the way you want. A callout you take off the bar still works from its key binding.
+It is all on the Callouts tab of the settings window, or `/fc bar`. Drag a callout to any square of the board to move it, so the bar is laid out the way you want. A callout you take off the bar still works from its key binding. The tray beside the board also holds an AD button, off until you put it on a bar: one click tells your team about WSGForever.
 
 ### Match history
 Every battleground you finish is recorded: result, flag score, length, and your kills, deaths, honor, captures and returns. Hover a match to see its final scoreboard, both teams in class colours. Already using Nova Instance Tracker? Import the battlegrounds it recorded.
@@ -75,7 +75,6 @@ Everything is in the settings window; these are the chat commands that remain.
 - `/fc history`: open the match history.
 - `/fc who`: who else in your group has WSGForever, and their version.
 - `/fc bar`: choose which callouts are on your bars and where, and write your own.
-- `/fc ad`: adds or removes a callout button that tells your team about WSGForever.
 - `/fc unlock` / `/fc lock`: move frames by dragging; scroll over a frame to resize it.
 - `/fc test`: preview everything outside a battleground.
 - `/fc reset`: reset positions and sizes.

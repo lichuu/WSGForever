@@ -30,7 +30,8 @@ local function Header(parent, text, x, y, width)
 end
 
 -- The board for one bar: a square for every place a callout can go, and to
--- its right a tray for the built-in callouts that are off the bar. It is
+-- its right a tray for what is off the bar: built-in callouts taken off it,
+-- and the ad button until it is put on. It is
 -- drawn a little smaller than the bar itself so the tab stays a sane height.
 local ROWS, COLS, TRAY_COLS = GK.CALLOUT_GRID_ROWS, GK.CALLOUT_GRID_COLS, 8
 local STEP, BOARD_SCALE = SIZE + GAP, 0.8
@@ -48,12 +49,14 @@ end
 local function OnGrid(row, col) return row >= 1 and row <= ROWS and col >= 1 and col <= COLS end
 
 -- A copy of one bar button. Drag it to another square to move the callout
--- there; click a built-in one to take it off the bar or put it back.
+-- there; click a built-in one, or the ad, to take it off the bar or put it
+-- back. Your own leave the bar by being deleted.
 local function MakeTile(board, real)
     local t = CreateFrame("Button", nil, board)
     t:SetSize(SIZE, SIZE)
     t.real, t.name = real, real:GetName()
     t.builtIn = not real.custom and real ~= board.bar.ad
+    t.canLeave = not real.custom
     t.icon = t:CreateTexture(nil, "BACKGROUND")
     t.icon:SetAllPoints()
     t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -65,7 +68,7 @@ local function MakeTile(board, real)
     t:SetScript("OnDragStart", function(self) board:Pick(self) end)
     t:SetScript("OnDragStop", function() board:Drop() end)
     t:SetScript("OnClick", function(self)
-        if not self.builtIn then return end
+        if not self.canLeave then return end
         GK.SetCalloutOff(self.name, not GK.CalloutIsOff(self.name))
         PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
         editor:SyncBoard()
@@ -74,9 +77,10 @@ local function MakeTile(board, real)
         if board.held then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(self.real.msg or "", 1, 1, 1, 1, true)
-        GameTooltip:AddLine(not self.builtIn and "Drag to move."
-            or GK.CalloutIsOff(self.name) and "Off the bar. Click to put it back."
-            or "Drag to move. Click to take it off.", 0.6, 0.6, 0.65)
+        GameTooltip:AddLine(not self.canLeave and "Drag to move."
+            or not GK.CalloutIsOff(self.name) and "Drag to move. Click to take it off."
+            or self.builtIn and "Off the bar. Click to put it back."
+            or "Off the bar. Click to put it on.", 0.6, 0.6, 0.65)
         GameTooltip:Show()
     end)
     t:SetScript("OnLeave", GameTooltip_Hide)
@@ -85,10 +89,10 @@ local function MakeTile(board, real)
         self.icon:SetTexture(self.real.icon:GetTexture())
         self.text:SetText(self.real.text:GetText())
         self.icon:SetDesaturated(not cell)
-        self.icon:SetAlpha(cell and 0.85 or 0.25)
+        self.icon:SetAlpha(cell and 0.85 or 0.45)
         local grey = cell and 0.6 or 0.5
         self.icon:SetVertexColor(grey, grey, grey)
-        self.text:SetAlpha(cell and 1 or 0.3)
+        self.text:SetAlpha(cell and 1 or 0.6)
         self:ClearAllPoints()
         if cell then
             self:SetPoint("TOPLEFT", (cell[2] - 1) * STEP, -(cell[1] - 1) * STEP)
@@ -170,22 +174,21 @@ local function MakeBoard(parent, barKey, x, y, width)
         local row, col, px = UnderCursor(self)
         if OnGrid(row, col) then
             GK.MoveCallout(barKey, tile.name, row, col)
-        elseif tile.builtIn and row >= 1 and row <= ROWS and px >= TRAY_X - 12 and px <= self:GetWidth() then
+        elseif tile.canLeave and row >= 1 and row <= ROWS and px >= TRAY_X - 12 and px <= self:GetWidth() then
             GK.SetCalloutOff(tile.name, true)
         end
         editor:SyncBoard()
     end
     board:SetScript("OnHide", function(self) self:Drop(true) end)
 
+    -- Returns how many built-in callouts are off the bar.
     function board:Sync()
-        local cells, off = GK.CalloutCells(barKey), 0
+        local cells, tray, off = GK.CalloutCells(barKey), 0, 0
         for _, t in ipairs(self.tiles) do
-            local tray
-            if not cells[t.name] and t.builtIn then
-                off = off + 1
-                tray = off
-            end
-            t:Sync(cells[t.name], tray)
+            local waiting = not cells[t.name] and t.canLeave
+            if waiting then tray = tray + 1 end
+            if waiting and t.builtIn then off = off + 1 end
+            t:Sync(cells[t.name], waiting and tray or nil)
         end
         return off
     end

@@ -30,7 +30,7 @@ local defaults = {
     queueAlert = true, -- countdown to enter when a battleground queue pops
     queueSound = false, -- ding on a queue pop, heard with sound effects muted
     enemyNames = true, -- names on the enemy frames
-    adButton = false, -- /fc ad: a button on the callout bar that tells your team about the addon
+    adButton = false, -- a button on the callout bars that tells your team about the addon
     calloutsOff = {}, -- built-in callouts taken off the bars, by button name
     customCallouts = {}, -- your own callouts: [bar][slot] = { label, msg }
     calloutGrid = {}, -- bars arranged by hand: [bar][button name] = { row, column }
@@ -514,7 +514,7 @@ GK.AD = "WSGForever: flag carrier health, rez timer, enemy frames and one-click 
 function GK.Advertise()
     GK.db.adButton = not GK.db.adButton
     if GK.db.adButton then
-        GK.Print("The AD button is on your callout bar: one click tells your team about WSGForever. /fc ad again takes it off.")
+        GK.Print("The AD button is on your callout bar: one click tells your team about WSGForever. Take it off on the Callouts tab, or with /fc ad again.")
     else
         GK.Print("The AD button is off your callout bar.")
     end
@@ -528,7 +528,6 @@ local function Help()
     print("  /fc history        - open the match history")
     print("  /fc who            - who in your group has WSGForever, and their version")
     print("  /fc bar            - choose and arrange the callouts on your bars and write your own")
-    print("  /fc ad             - add or remove a callout button that tells your team about WSGForever")
     print("  /fc unlock | lock  - move frames (scroll on them to resize)")
     print("  /fc test           - preview everything outside a battleground")
     print("  /fc reset          - reset frame positions and sizes")

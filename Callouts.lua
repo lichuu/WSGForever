@@ -92,8 +92,8 @@ local customSpecs = {
     ab = CustomSpecs("WSGForeverABCustomCallout", "AB custom callout"),
 }
 
--- One more button, off unless you turn it on with /fc ad: a line about the
--- addon for your team. It is a callout like the rest, so a click sends it
+-- One more button, off the bars until you put it on from the Callouts tab
+-- (or with /fc ad): a line about the addon for your team. It is a callout like the rest, so a click sends it
 -- at any point in a match, and it has a key binding of its own.
 local function AdSpec(name)
     return { name = name, label = GOLD .. "AD", icon = 134420, dim = true, msg = GK.AD }
@@ -387,6 +387,26 @@ local function Apply()
     UpdateMacros()
 end
 
+-- On or off the bar, for a built-in callout or the ad button. The ad is one
+-- setting for both bars.
+local function IsAd(name)
+    for _, f in pairs(bars) do
+        if f.ad:GetName() == name then return true end
+    end
+    return false
+end
+local function SetOff(name, off)
+    if IsAd(name) then GK.db.adButton = not off else GK.db.calloutsOff[name] = off and true or nil end
+end
+function GK.CalloutIsOff(name)
+    if IsAd(name) then return not GK.db.adButton end
+    return GK.db.calloutsOff[name] and true or false
+end
+function GK.SetCalloutOff(name, off)
+    SetOff(name, off)
+    Apply()
+end
+
 -- The bars as the settings window needs them: "wsg" and "ab", each with its
 -- rows of built-in buttons (f.rows), its ten custom slots (f.custom), the ad
 -- button (f.ad) and all of those in one list (f.all).
@@ -407,8 +427,8 @@ function GK.MoveCallout(barKey, name, row, col)
     local cells = BoardCells(f)
     local from = cells[name]
     if not from then
-        if GK.db.calloutsOff[name] == nil then return end -- not a callout that can be put on this bar
-        GK.db.calloutsOff[name] = nil
+        if b.custom then return end -- an empty slot of your own
+        SetOff(name, false)
     end
     for other, cell in pairs(cells) do
         if other ~= name and cell[1] == row and cell[2] == col then cells[other] = from end
@@ -418,12 +438,6 @@ function GK.MoveCallout(barKey, name, row, col)
     Apply()
 end
 GK.CALLOUT_LABEL_MAX, GK.CALLOUT_MSG_MAX = 4, 200
-
-function GK.CalloutIsOff(name) return GK.db.calloutsOff[name] and true or false end
-function GK.SetCalloutOff(name, off)
-    GK.db.calloutsOff[name] = off and true or nil
-    Apply()
-end
 
 -- What is saved in a custom slot: label and message, both "" when empty,
 -- and its icon (the stock one until another is picked).
