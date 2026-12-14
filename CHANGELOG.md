@@ -1,5 +1,8 @@
 # WSGForever
 
+## Unreleased
+- Callouts can be dragged where you want them. The Callouts tab (`/fc bar`) now shows each bar as a board of squares: drag a callout to any square, onto another callout to swap the two, or between rows, so one of your own can sit beside the built-in ones. Callouts that are off the bar wait in a tray beside the board; drag or click them back on. A bar you have not arranged lays itself out as before, and Reset this bar hands an arranged one back.
+
 ## 1.1.2
 - Arathi Basin bar: the Blacksmith is now the middle column, as it is on the map (Stables, Lumber Mill, Blacksmith, Gold Mine, Farm). Key bindings are unchanged.
 

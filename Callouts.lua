@@ -131,7 +131,7 @@ local function MakeButton(parent, spec)
     b:SetSize(SIZE, SIZE)
     b:RegisterForClicks("AnyUp", "AnyDown")
     b:SetAttribute("type", "macro")
-    b.msg = spec.msg
+    b.msg, b.custom = spec.msg, spec.custom
     buttons[#buttons + 1] = b
 
     b.icon = b:CreateTexture(nil, "BACKGROUND")
@@ -162,62 +162,153 @@ local function MakeButton(parent, spec)
     return b
 end
 
--- Lays a bar out from the saved choices: built-in callouts that are turned
--- off are left out and the rest of their row closes up, a row with nothing
--- left goes, your own callouts follow in rows at the bottom, and the bar is
--- sized to fit. Bars cannot change in combat. A callout that is off the bar
--- still answers its key binding.
-local function Layout(f)
-    if InCombatLockdown() then return false end
-    local off, custom = GK.db.calloutsOff, GK.db.customCallouts[f.barKey]
+-- Where a bar's buttons sit: a square each, { row, column }, on a board of
+-- GRID_ROWS by GRID_COLS. The Callouts tab shows the board and lets callouts
+-- be dragged about it.
+local GRID_ROWS, GRID_COLS = 7, 12
+GK.CALLOUT_GRID_ROWS, GK.CALLOUT_GRID_COLS = GRID_ROWS, GRID_COLS
+
+-- Whether a button is on its bar: a built-in callout unless it was taken
+-- off, one of your own once it has a line to send, the ad when turned on.
+local function IsOn(f, b)
+    if b == f.ad then return GK.db.adButton and true or false end
+    if b.custom then
+        local c = GK.db.customCallouts[f.barKey][b.custom]
+        return (c and c.msg and c.msg ~= "") and true or false
+    end
+    return not GK.db.calloutsOff[b:GetName()]
+end
+
+-- A bar nobody has arranged lays itself out: built-in callouts that are off
+-- are left out and the rest of their row closes up, a row with nothing left
+-- goes, your own follow in rows at the bottom, and short rows are centred
+-- under the full ones (so a column here can be a half).
+local function AutoCells(f)
     local lines, cols = {}, 0
     for _, row in ipairs(f.rows) do
         local line = {}
         for _, b in ipairs(row) do
-            b:SetShown(not off[b:GetName()])
-            if b:IsShown() then line[#line + 1] = b end
+            if IsOn(f, b) then line[#line + 1] = b end
         end
         if #line > 0 then lines[#lines + 1] = line end
         cols = math.max(cols, #line)
     end
     -- Your own, wrapped to the width of the bar (a narrow bar still gets
     -- five across, so ten of them never make a tower).
-    local mine = {}
-    for i, b in ipairs(f.custom) do
-        local c = custom[i]
-        local on = c and c.msg and c.msg ~= ""
-        b.msg = on and c.msg or nil
-        b.icon:SetTexture(c and c.icon or CUSTOM_ICON)
-        b.text:SetText(on and (GOLD .. (c.label ~= "" and c.label or tostring(i))) or "")
-        b:SetShown(on and true or false)
-        if on then mine[#mine + 1] = b end
-    end
-    local wrap = math.max(cols, 5)
-    for i, b in ipairs(mine) do
-        if (i - 1) % wrap == 0 then lines[#lines + 1] = {} end
-        local line = lines[#lines]
-        line[#line + 1] = b
-        cols = math.max(cols, #line)
+    local wrap, mine = math.max(cols, 5), 0
+    for _, b in ipairs(f.custom) do
+        if IsOn(f, b) then
+            if mine % wrap == 0 then lines[#lines + 1] = {} end
+            mine = mine + 1
+            local line = lines[#lines]
+            line[#line + 1] = b
+            cols = math.max(cols, #line)
+        end
     end
     -- The ad button goes at the right-hand end of the last row where that
     -- row has room; otherwise it gets a row of its own.
-    local adOn = GK.db.adButton and true or false
+    local adOn = IsOn(f, f.ad)
     cols = math.max(cols, 1)
     if adOn and not (lines[#lines] and cols - #lines[#lines] >= 2) then lines[#lines + 1] = {} end
-    local width = cols * (SIZE + GAP) - GAP
+    local cells = {}
     for r, line in ipairs(lines) do
-        -- Centre short rows under the full ones.
-        local offset = (width - (#line * (SIZE + GAP) - GAP)) / 2
-        for c, b in ipairs(line) do
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", offset + (c - 1) * (SIZE + GAP), -(r - 1) * (SIZE + GAP))
+        local offset = (cols - #line) / 2
+        for c, b in ipairs(line) do cells[b:GetName()] = { r, offset + c } end
+    end
+    if adOn then cells[f.ad:GetName()] = { math.max(#lines, 1), cols } end
+    return cells
+end
+
+local function Key(row, col) return row * 100 + col end
+
+-- The square for a callout newly on an arranged bar: the one after the end
+-- of the last row, or the start of a new row when that row is as wide as the
+-- bar (five across at least).
+local function FreeCell(taken)
+    local last, lastEnd, left, right = 0, 0, GRID_COLS, 0
+    for key in pairs(taken) do
+        local row, col = math.floor(key / 100), key % 100
+        if row > last then last, lastEnd = row, col elseif row == last then lastEnd = math.max(lastEnd, col) end
+        left, right = math.min(left, col), math.max(right, col)
+    end
+    if last == 0 then return 1, 1 end
+    right = math.min(GRID_COLS, math.max(right, left + 4))
+    if lastEnd < right then return last, lastEnd + 1 end
+    if last < GRID_ROWS then return last + 1, left end
+    for row = 1, GRID_ROWS do
+        for col = 1, GRID_COLS do
+            if not taken[Key(row, col)] then return row, col end
         end
     end
-    f.ad:SetShown(adOn)
-    f.ad:ClearAllPoints()
-    f.ad:SetPoint("TOPLEFT", width - SIZE, -(math.max(#lines, 1) - 1) * (SIZE + GAP))
+end
+
+-- A bar arranged by hand: each callout stays on the square it was put on,
+-- gaps and all. One that leaves the bar gives its square up.
+local function ArrangedCells(f, grid)
+    local taken, loose = {}, {}
+    for _, b in ipairs(f.all) do
+        local name = b:GetName()
+        local cell = grid[name]
+        local row, col = type(cell) == "table" and tonumber(cell[1]), type(cell) == "table" and tonumber(cell[2])
+        if not IsOn(f, b) then
+            grid[name] = nil
+        elseif row and col and row >= 1 and row <= GRID_ROWS and col >= 1 and col <= GRID_COLS
+            and row % 1 == 0 and col % 1 == 0 and not taken[Key(row, col)] then
+            taken[Key(row, col)] = true
+        else
+            loose[#loose + 1] = name
+        end
+    end
+    for _, name in ipairs(loose) do
+        local row, col = FreeCell(taken)
+        taken[Key(row, col)] = true
+        grid[name] = { row, col }
+    end
+    return grid
+end
+
+-- The board as the Callouts tab draws it: whole squares, with a bar that
+-- lays itself out centred on it.
+local function BoardCells(f)
+    local grid = GK.db.calloutGrid[f.barKey]
+    if grid then return ArrangedCells(f, grid) end
+    local cells, cols = AutoCells(f), 0
+    for _, cell in pairs(cells) do cols = math.max(cols, cell[2]) end
+    local shift = math.floor((GRID_COLS - cols) / 2)
+    for _, cell in pairs(cells) do cell[2] = math.floor(cell[2]) + shift end
+    return cells
+end
+
+-- Puts the buttons where their squares say and sizes the bar to fit them.
+-- Bars cannot change in combat. A callout that is off the bar still answers
+-- its key binding.
+local function Layout(f)
+    if InCombatLockdown() then return false end
+    local custom = GK.db.customCallouts[f.barKey]
+    for i, b in ipairs(f.custom) do
+        local c = custom[i]
+        local on = IsOn(f, b)
+        b.msg = on and c.msg or nil
+        b.icon:SetTexture(c and c.icon or CUSTOM_ICON)
+        b.text:SetText(on and (GOLD .. (c.label ~= "" and c.label or tostring(i))) or "")
+    end
+    local grid = GK.db.calloutGrid[f.barKey]
+    local cells = grid and ArrangedCells(f, grid) or AutoCells(f)
+    local top, left, bottom, right
+    for _, cell in pairs(cells) do
+        top, bottom = math.min(top or cell[1], cell[1]), math.max(bottom or cell[1], cell[1])
+        left, right = math.min(left or cell[2], cell[2]), math.max(right or cell[2], cell[2])
+    end
+    for _, b in ipairs(f.all) do
+        local cell = cells[b:GetName()]
+        b:SetShown(cell ~= nil)
+        if cell then
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", (cell[2] - left) * (SIZE + GAP), -(cell[1] - top) * (SIZE + GAP))
+        end
+    end
     -- With everything taken off, one button's worth is left to drag it by.
-    f:SetSize(width, math.max(#lines, 1) * (SIZE + GAP) - GAP)
+    f:SetSize(((right or 1) - (left or 1) + 1) * (SIZE + GAP) - GAP, ((bottom or 1) - (top or 1) + 1) * (SIZE + GAP) - GAP)
     return true
 end
 
@@ -233,6 +324,13 @@ local function MakeBar(name, set, key, default, barKey)
     end
     for i, spec in ipairs(customSpecs[barKey]) do f.custom[i] = MakeButton(f, spec) end
     f.ad = MakeButton(f, AdSpec(name .. "Ad"))
+    -- Every button of the bar, in a set order.
+    f.all = {}
+    for _, row in ipairs(f.rows) do
+        for _, b in ipairs(row) do f.all[#f.all + 1] = b end
+    end
+    for _, b in ipairs(f.custom) do f.all[#f.all + 1] = b end
+    f.all[#f.all + 1] = f.ad
     Layout(f)
     GK.MakeMovable(f, key, default)
     bars[barKey] = f
@@ -290,8 +388,35 @@ local function Apply()
 end
 
 -- The bars as the settings window needs them: "wsg" and "ab", each with its
--- rows of built-in buttons (f.rows) and its ten custom slots (f.custom).
+-- rows of built-in buttons (f.rows), its ten custom slots (f.custom), the ad
+-- button (f.ad) and all of those in one list (f.all).
 function GK.CalloutBar(barKey) return bars[barKey] end
+
+-- The square each callout on a bar is on, by button name.
+function GK.CalloutCells(barKey) return BoardCells(bars[barKey]) end
+function GK.CalloutsArranged(barKey) return GK.db.calloutGrid[barKey] ~= nil end
+
+-- Dragging on the Callouts tab: puts a callout on a square of its bar's
+-- board, changing places with whatever is on it. From the first drag the bar
+-- stops laying itself out and stays as arranged. A callout dragged on from
+-- off the bar is put back on it.
+function GK.MoveCallout(barKey, name, row, col)
+    local f, b = bars[barKey], _G[name]
+    if not (b and b:GetParent() == f) then return end
+    if row < 1 or row > GRID_ROWS or col < 1 or col > GRID_COLS then return end
+    local cells = BoardCells(f)
+    local from = cells[name]
+    if not from then
+        if GK.db.calloutsOff[name] == nil then return end -- not a callout that can be put on this bar
+        GK.db.calloutsOff[name] = nil
+    end
+    for other, cell in pairs(cells) do
+        if other ~= name and cell[1] == row and cell[2] == col then cells[other] = from end
+    end
+    cells[name] = { row, col }
+    GK.db.calloutGrid[barKey] = cells
+    Apply()
+end
 GK.CALLOUT_LABEL_MAX, GK.CALLOUT_MSG_MAX = 4, 200
 
 function GK.CalloutIsOff(name) return GK.db.calloutsOff[name] and true or false end
@@ -335,12 +460,14 @@ function GK.DeleteCustomCallout(barKey, i)
     Apply()
 end
 
--- Every built-in callout back on the bar. Your own are never deleted in
--- bulk: each has its own button on the Callouts tab.
+-- Every built-in callout back on the bar, and the bar laying itself out
+-- again. Your own are never deleted in bulk: each has its own button on the
+-- Callouts tab.
 function GK.RestoreCallouts(barKey)
     for _, row in ipairs(bars[barKey].rows) do
         for _, b in ipairs(row) do GK.db.calloutsOff[b:GetName()] = nil end
     end
+    GK.db.calloutGrid[barKey] = nil
     Apply()
 end
 

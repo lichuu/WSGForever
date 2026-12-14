@@ -87,7 +87,11 @@ function methods:GetEffectiveScale() return 1 end
 function methods:GetFrameLevel() return 1 end
 function methods:GetFrameStrata() return "MEDIUM" end
 function methods:GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
-function methods:SetPoint(_, rel, _, x, y) if type(rel) == "table" then self.anchoredTo = rel end self.pointX, self.pointY = x, y end
+-- Both forms: (point, x, y) and (point, relativeTo, relativePoint, x, y).
+function methods:SetPoint(_, rel, a, x, y)
+    if type(rel) == "number" then x, y = rel, a elseif type(rel) == "table" then self.anchoredTo = rel end
+    self.pointX, self.pointY = x, y
+end
 function methods:SetAlpha(a) self.alpha = a end
 function methods:GetAlpha() return self.alpha or 1 end
 function methods:ClearAllPoints() self.anchoredTo = nil end

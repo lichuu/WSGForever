@@ -1,8 +1,8 @@
 local _, GK = ...
 
 -- The Callouts tab of the settings window: choose which callouts are on each
--- bar, and write your own. It only edits saved settings through the calls in
--- Callouts.lua; the bars themselves are built and laid out there.
+-- bar and where, and write your own. It only edits saved settings through
+-- the calls in Callouts.lua; the bars themselves are built and laid out there.
 
 local FLAT = "Interface\\Buttons\\WHITE8X8"
 local SIZE, GAP = 34, 2
@@ -29,66 +29,167 @@ local function Header(parent, text, x, y, width)
     line:SetWidth(width)
 end
 
--- A copy of one bar button to click on and off. It shows the real button's
--- icon and label, dimmed when that callout is off the bar.
-local function MakeTile(parent, real)
-    local t = CreateFrame("Button", nil, parent)
+-- The board for one bar: a square for every place a callout can go, and to
+-- its right a tray for the built-in callouts that are off the bar. It is
+-- drawn a little smaller than the bar itself so the tab stays a sane height.
+local ROWS, COLS, TRAY_COLS = GK.CALLOUT_GRID_ROWS, GK.CALLOUT_GRID_COLS, 8
+local STEP, BOARD_SCALE = SIZE + GAP, 0.8
+local TRAY_X, TRAY_Y = COLS * STEP + 24, 20
+
+-- Where the mouse is on a board: the square (which may be off the grid) and
+-- the distance from the board's top left corner.
+local function UnderCursor(board)
+    local x, y = GetCursorPosition()
+    local scale = board:GetEffectiveScale()
+    x, y = x / scale - board:GetLeft(), board:GetTop() - y / scale
+    return math.floor(y / STEP) + 1, math.floor(x / STEP) + 1, x, y
+end
+
+local function OnGrid(row, col) return row >= 1 and row <= ROWS and col >= 1 and col <= COLS end
+
+-- A copy of one bar button. Drag it to another square to move the callout
+-- there; click a built-in one to take it off the bar or put it back.
+local function MakeTile(board, real)
+    local t = CreateFrame("Button", nil, board)
     t:SetSize(SIZE, SIZE)
-    t.real = real
+    t.real, t.name = real, real:GetName()
+    t.builtIn = not real.custom and real ~= board.bar.ad
     t.icon = t:CreateTexture(nil, "BACKGROUND")
     t.icon:SetAllPoints()
-    t.icon:SetTexture(real.icon:GetTexture())
     t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     t.text = t:CreateFontString(nil, "OVERLAY")
     t.text:SetFont("Fonts\\FRIZQT__.TTF", 10, "THICKOUTLINE")
     t.text:SetPoint("CENTER", 2, -0.5)
-    t.text:SetText(real.text:GetText())
     t:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    t:RegisterForDrag("LeftButton")
+    t:SetScript("OnDragStart", function(self) board:Pick(self) end)
+    t:SetScript("OnDragStop", function() board:Drop() end)
     t:SetScript("OnClick", function(self)
-        local name = self.real:GetName()
-        GK.SetCalloutOff(name, not GK.CalloutIsOff(name))
+        if not self.builtIn then return end
+        GK.SetCalloutOff(self.name, not GK.CalloutIsOff(self.name))
         PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
-        editor:Sync()
-        if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
+        editor:SyncBoard()
     end)
     t:SetScript("OnEnter", function(self)
+        if board.held then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(self.real.msg, 1, 1, 1, 1, true)
-        GameTooltip:AddLine(GK.CalloutIsOff(self.real:GetName()) and "Off the bar. Click to put it back."
-            or "On the bar. Click to take it off.", 0.6, 0.6, 0.65)
+        GameTooltip:SetText(self.real.msg or "", 1, 1, 1, 1, true)
+        GameTooltip:AddLine(not self.builtIn and "Drag to move."
+            or GK.CalloutIsOff(self.name) and "Off the bar. Click to put it back."
+            or "Drag to move. Click to take it off.", 0.6, 0.6, 0.65)
         GameTooltip:Show()
     end)
     t:SetScript("OnLeave", GameTooltip_Hide)
-    function t:Sync()
-        local off = GK.CalloutIsOff(self.real:GetName())
-        self.icon:SetDesaturated(off)
-        self.icon:SetAlpha(off and 0.25 or 0.85)
-        self.icon:SetVertexColor(off and 0.5 or 0.6, off and 0.5 or 0.6, off and 0.5 or 0.6)
-        self.text:SetAlpha(off and 0.3 or 1)
+    -- cell: its square on the board; tray: its place among those off the bar.
+    function t:Sync(cell, tray)
+        self.icon:SetTexture(self.real.icon:GetTexture())
+        self.text:SetText(self.real.text:GetText())
+        self.icon:SetDesaturated(not cell)
+        self.icon:SetAlpha(cell and 0.85 or 0.25)
+        local grey = cell and 0.6 or 0.5
+        self.icon:SetVertexColor(grey, grey, grey)
+        self.text:SetAlpha(cell and 1 or 0.3)
+        self:ClearAllPoints()
+        if cell then
+            self:SetPoint("TOPLEFT", (cell[2] - 1) * STEP, -(cell[1] - 1) * STEP)
+        elseif tray then
+            self:SetPoint("TOPLEFT", TRAY_X + ((tray - 1) % TRAY_COLS) * STEP, -TRAY_Y - math.floor((tray - 1) / TRAY_COLS) * STEP)
+        end
+        self:SetShown((cell or tray) and true or false)
     end
     return t
 end
 
--- The grid for one bar, laid out as the full bar is.
-local function MakeGrid(parent, barKey, x, y, width)
-    local bar = GK.CalloutBar(barKey)
-    local g = CreateFrame("Frame", nil, parent)
-    g:SetPoint("TOPLEFT", x, y)
-    g:SetSize(width, #bar.rows * (SIZE + GAP) - GAP)
-    g.tiles = {}
-    local widest = 0
-    for _, row in ipairs(bar.rows) do widest = math.max(widest, #row) end
-    local full = widest * (SIZE + GAP) - GAP
-    for r, row in ipairs(bar.rows) do
-        -- Centred in the tab, short rows centred under the full ones.
-        local offset = (width - full) / 2 + (full - (#row * (SIZE + GAP) - GAP)) / 2
-        for c, real in ipairs(row) do
-            local t = MakeTile(g, real)
-            t:SetPoint("TOPLEFT", offset + (c - 1) * (SIZE + GAP), -(r - 1) * (SIZE + GAP))
-            g.tiles[#g.tiles + 1] = t
+local function MakeBoard(parent, barKey, x, y, width)
+    local board = CreateFrame("Frame", nil, parent)
+    board.bar = GK.CalloutBar(barKey)
+    board:SetScale(BOARD_SCALE)
+    board:SetPoint("TOPLEFT", x / BOARD_SCALE, y / BOARD_SCALE)
+    board:SetSize(width / BOARD_SCALE, ROWS * STEP - GAP)
+    for row = 1, ROWS do
+        for col = 1, COLS do
+            local square = board:CreateTexture(nil, "BACKGROUND")
+            square:SetSize(SIZE, SIZE)
+            square:SetPoint("TOPLEFT", (col - 1) * STEP, -(row - 1) * STEP)
+            square:SetColorTexture(1, 1, 1, 0.05)
         end
     end
-    return g
+    local label = board:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    label:SetPoint("TOPLEFT", TRAY_X, 0)
+    label:SetText("Off the bar")
+    board.tiles = {}
+    for i, real in ipairs(board.bar.all) do board.tiles[i] = MakeTile(board, real) end
+
+    -- What is being dragged follows the mouse, and the square it would land
+    -- on lights up.
+    board.target = board:CreateTexture(nil, "BORDER")
+    board.target:SetSize(SIZE, SIZE)
+    board.target:SetColorTexture(1, 0.82, 0, 0.35)
+    board.target:Hide()
+    board.ghost = CreateFrame("Frame", nil, board)
+    board.ghost:SetSize(SIZE, SIZE)
+    board.ghost:SetFrameStrata("TOOLTIP")
+    board.ghost.icon = board.ghost:CreateTexture(nil, "BACKGROUND")
+    board.ghost.icon:SetAllPoints()
+    board.ghost.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    board.ghost.text = board.ghost:CreateFontString(nil, "OVERLAY")
+    board.ghost.text:SetFont("Fonts\\FRIZQT__.TTF", 10, "THICKOUTLINE")
+    board.ghost.text:SetPoint("CENTER", 2, -0.5)
+    board.ghost:Hide()
+
+    local function Follow()
+        local row, col, px, py = UnderCursor(board)
+        board.ghost:ClearAllPoints()
+        board.ghost:SetPoint("CENTER", board, "TOPLEFT", px, -py)
+        board.target:SetShown(OnGrid(row, col))
+        board.target:ClearAllPoints()
+        board.target:SetPoint("TOPLEFT", (col - 1) * STEP, -(row - 1) * STEP)
+    end
+    function board:Pick(tile)
+        self.held = tile
+        GameTooltip_Hide()
+        tile:SetAlpha(0.3)
+        self.ghost.icon:SetTexture(tile.icon:GetTexture())
+        self.ghost.text:SetText(tile.text:GetText())
+        self.ghost:Show()
+        self:SetScript("OnUpdate", Follow)
+        Follow()
+    end
+    -- Let go over a square: the callout goes there. Over the tray: a
+    -- built-in callout comes off the bar. Anywhere else, or if the tab is
+    -- closed mid-drag (cancel): nothing changes.
+    function board:Drop(cancel)
+        local tile = self.held
+        if not tile then return end
+        self.held = nil
+        self:SetScript("OnUpdate", nil)
+        self.ghost:Hide()
+        self.target:Hide()
+        tile:SetAlpha(1)
+        if cancel then return end
+        local row, col, px = UnderCursor(self)
+        if OnGrid(row, col) then
+            GK.MoveCallout(barKey, tile.name, row, col)
+        elseif tile.builtIn and row >= 1 and row <= ROWS and px >= TRAY_X - 12 and px <= self:GetWidth() then
+            GK.SetCalloutOff(tile.name, true)
+        end
+        editor:SyncBoard()
+    end
+    board:SetScript("OnHide", function(self) self:Drop(true) end)
+
+    function board:Sync()
+        local cells, off = GK.CalloutCells(barKey), 0
+        for _, t in ipairs(self.tiles) do
+            local tray
+            if not cells[t.name] and t.builtIn then
+                off = off + 1
+                tray = off
+            end
+            t:Sync(cells[t.name], tray)
+        end
+        return off
+    end
+    return board
 end
 
 local function MakeBox(parent, width, maxBytes)
@@ -245,6 +346,7 @@ local function MakeSlot(parent, i, x, y)
             self:SetBackdropBorderColor(0.42, 0.42, 0.46, 1)
             if self.dropped then self.dropped = nil else Save() end
             s:Sync()
+            editor:SyncBoard()
         end)
         -- Escape puts back what was saved.
         box:SetScript("OnEscapePressed", function(self)
@@ -263,6 +365,7 @@ local function MakeSlot(parent, i, x, y)
         editor:ClosePicker()
         GK.DeleteCustomCallout(editor.bar, s.i)
         s:Sync()
+        editor:SyncBoard()
     end)
     return s
 end
@@ -307,25 +410,24 @@ function editor:Build(parent, x, y, width)
     y = y - 40
 
     Header(parent, "On the bar", x, y, width)
-    -- Only puts built-in callouts back; your own are not touched.
-    self.restore = HeaderButton("Put them all back", y, function()
+    -- Puts the built-in callouts back and lets the bar lay itself out
+    -- again; your own are not touched.
+    self.restore = HeaderButton("Reset this bar", y, function()
         GK.RestoreCallouts(self.bar)
         self:Sync()
     end)
     y = y - 26
-    Text(parent, "GameFontDisableSmall", "Click a callout to take it off the bar, and again to put it back. The rest of the row closes up. A callout that is off the bar still works from its key binding.", x, y, width)
-    y = y - 34
+    Text(parent, "GameFontDisableSmall", "Drag a callout to move it. Click one to take it off the bar or put it back; off the bar it still works from its key binding.", x, y, width)
+    y = y - 22
     self.grids = {}
-    local tallest = 0
     for _, bar in ipairs(BARS) do
-        self.grids[bar[1]] = MakeGrid(parent, bar[1], x, y, width)
-        tallest = math.max(tallest, self.grids[bar[1]]:GetHeight())
+        self.grids[bar[1]] = MakeBoard(parent, bar[1], x, y, width)
     end
-    y = y - tallest - 22
+    y = y - (ROWS * STEP - GAP) * BOARD_SCALE - 22
 
     Header(parent, "Your own callouts", x, y, width)
     y = y - 26
-    Text(parent, "GameFontDisableSmall", "A short label for the button and the line it sends to your team; click the icon to choose another. They go in a row at the bottom of the bar, and each can be bound to a key under Key Bindings > WSGForever.", x, y, width)
+    Text(parent, "GameFontDisableSmall", "A short label for the button and the line it sends to your team; click the icon to choose another. Each can be bound to a key under Key Bindings > WSGForever.", x, y, width)
     y = y - 34
     local half = (width + 20) / 2
     for col = 0, 1 do
@@ -354,15 +456,16 @@ function editor:Sync()
         if on then b:SetBackdropBorderColor(1, 0.82, 0, 1) else b:SetBackdropBorderColor(0.42, 0.42, 0.46, 1) end
         if on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(0.6, 0.6, 0.65) end
     end
-    -- The button shows only when a callout is off the bar.
-    local anyOff = false
-    for key, g in pairs(self.grids) do
-        g:SetShown(key == self.bar)
-        for _, t in ipairs(g.tiles) do
-            t:Sync()
-            if key == self.bar and GK.CalloutIsOff(t.real:GetName()) then anyOff = true end
-        end
-    end
+    self:SyncBoard()
     for _, s in ipairs(self.slots) do s:Sync() end
-    self.restore:SetShown(anyOff)
+end
+
+-- The board of the bar being edited, and its reset button, which shows only
+-- on a bar that has been changed.
+function editor:SyncBoard()
+    if not self.slots then return end
+    for key, board in pairs(self.grids) do
+        board:SetShown(key == self.bar)
+        if key == self.bar then self.restore:SetShown(board:Sync() > 0 or GK.CalloutsArranged(key)) end
+    end
 end

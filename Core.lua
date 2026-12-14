@@ -33,6 +33,7 @@ local defaults = {
     adButton = false, -- /fc ad: a button on the callout bar that tells your team about the addon
     calloutsOff = {}, -- built-in callouts taken off the bars, by button name
     customCallouts = {}, -- your own callouts: [bar][slot] = { label, msg }
+    calloutGrid = {}, -- bars arranged by hand: [bar][button name] = { row, column }
     enemyStyle = "flat", -- look of the enemy frames, one of GK.enemyStyles
     minimapButton = true,
     minimapAngle = 205, -- degrees around the minimap
@@ -526,7 +527,7 @@ local function Help()
     print("  /fc                - open the settings window")
     print("  /fc history        - open the match history")
     print("  /fc who            - who in your group has WSGForever, and their version")
-    print("  /fc bar            - choose the callouts on your bars and write your own")
+    print("  /fc bar            - choose and arrange the callouts on your bars and write your own")
     print("  /fc ad             - add or remove a callout button that tells your team about WSGForever")
     print("  /fc unlock | lock  - move frames (scroll on them to resize)")
     print("  /fc test           - preview everything outside a battleground")

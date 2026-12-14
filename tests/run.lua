@@ -833,12 +833,100 @@ scenario("your own callouts go on the bar with a label and send their line", fun
     sim.printed = {}
 end)
 
+scenario("callouts can be dragged to any square, and the bar then stays as arranged", function()
+    local wsg, ed = WSGForeverCallouts, GK.CalloutEditor
+    local mid, cap, mine = WSGForeverCallout21, WSGForeverCallout25, WSGForeverCustomCallout1
+    -- MID, PICK and CAP on the third row and one callout of your own, which
+    -- starts a fourth row while the bar lays itself out.
+    for _, i in ipairs({ 22, 23, 26 }) do GK.SetCalloutOff("WSGForeverCallout" .. i, true) end
+    GK.SetCustomCallout("wsg", 1, "EFC?", "where is the EFC?")
+    check(wsg:GetHeight() == rowsTall(4) and mid.pointX == 3.5 * 36 and not GK.CalloutsArranged("wsg"),
+        "an untouched bar should lay itself out as before")
+    local cells = GK.CalloutCells("wsg")
+    check(cells.WSGForeverCallout1[1] == 1 and cells.WSGForeverCallout1[2] == 2 and cells.WSGForeverCallout25[1] == 3
+        and cells.WSGForeverCallout25[2] == 7 and cells.WSGForeverCustomCallout1[1] == 4, "the board does not show the bar as it is")
+    check(cells.WSGForeverCallout22 == nil, "a callout off the bar should have no square")
+    -- Drag it up beside CAP: three rows again, and it sits right of CAP.
+    GK.MoveCallout("wsg", "WSGForeverCustomCallout1", 3, 8)
+    check(GK.CalloutsArranged("wsg") and wsg:GetHeight() == rowsTall(3) and wsg:GetWidth() == 10 * 36 - 2, "the bar did not take the dragged shape")
+    check(mine.pointX == cap.pointX + 36 and mine.pointY == cap.pointY and WSGForeverCallout1.pointX == 0, "the dragged callout is not beside CAP")
+    -- Dropped on a callout, the two change places.
+    GK.MoveCallout("wsg", "WSGForeverCustomCallout1", 3, 5)
+    cells = GK.CalloutCells("wsg")
+    check(cells.WSGForeverCallout21[2] == 8 and cells.WSGForeverCustomCallout1[2] == 5, "dropping on a callout should swap the two")
+    -- Taking one off an arranged bar leaves its square empty, and putting
+    -- it back on adds it after the last callout of the last row.
+    GK.SetCalloutOff("WSGForeverCallout24", true)
+    check(GK.CalloutCells("wsg").WSGForeverCallout24 == nil and cap.pointX == 5 * 36, "taking a callout off an arranged bar should leave a gap")
+    GK.SetCalloutOff("WSGForeverCallout24", false)
+    cells = GK.CalloutCells("wsg")
+    check(cells.WSGForeverCallout24[1] == 3 and cells.WSGForeverCallout24[2] == 9, "a callout put back should follow the last one")
+    -- So does a new one of your own; a full row starts the next.
+    GK.SetCustomCallout("wsg", 2, "B", "second")
+    GK.SetCustomCallout("wsg", 3, "C", "third")
+    GK.SetCustomCallout("wsg", 4, "D", "fourth")
+    cells = GK.CalloutCells("wsg")
+    check(cells.WSGForeverCustomCallout3[1] == 3 and cells.WSGForeverCustomCallout3[2] == 11 and cells.WSGForeverCustomCallout4[1] == 4
+        and cells.WSGForeverCustomCallout4[2] == 2, "new callouts should fill the last row and then start another")
+    -- A square far from the rest: the bar grows to reach it.
+    GK.MoveCallout("wsg", "WSGForeverCustomCallout4", 7, 12)
+    check(wsg:GetHeight() == rowsTall(7) and wsg:GetWidth() == 11 * 36 - 2, "the bar should stretch to a far square")
+    GK.MoveCallout("wsg", "WSGForeverCustomCallout4", 8, 1)
+    check(GK.CalloutCells("wsg").WSGForeverCustomCallout4[1] == 7, "a drop off the board should change nothing")
+    GK.DeleteCustomCallout("wsg", 4)
+    -- On the Callouts tab: drag a tile from the tray to a square, a tile to
+    -- another square, and a tile to the tray.
+    SlashCmdList.WSGFOREVER("bar")
+    local board, realCursor = ed.grids.wsg, GetCursorPosition
+    local function tile(name)
+        for _, t in ipairs(board.tiles) do if t.name == name then return t end end
+    end
+    local function drag(t, x, y)
+        t.scripts.OnDragStart(t)
+        GetCursorPosition = function() return 400 + x, 520 - y end
+        board.scripts.OnUpdate(board, 0.1)
+        t.scripts.OnDragStop(t)
+        GetCursorPosition = realCursor
+    end
+    local function square(row, col) return (col - 0.5) * 36, (row - 0.5) * 36 end
+    check(tile("WSGForeverCallout22"):IsShown() and tile("WSGForeverCallout22").pointX > 12 * 36 and not tile("WSGForeverCustomCallout5"):IsShown(),
+        "a callout off the bar should wait in the tray, and an empty slot of your own nowhere")
+    drag(tile("WSGForeverCallout22"), square(4, 2))
+    check(not GK.CalloutIsOff("WSGForeverCallout22") and WSGForeverCallout22:IsShown() and wsg:GetHeight() == rowsTall(4), "dragging from the tray did not put the callout on the bar")
+    drag(tile("WSGForeverCallout22"), square(4, 3))
+    check(GK.CalloutCells("wsg").WSGForeverCallout22[2] == 3 and tile("WSGForeverCallout22").pointX == 2 * 36 and board.scripts.OnUpdate == nil,
+        "dragging a tile did not move the callout")
+    drag(tile("WSGForeverCallout22"), 12 * 36 + 40, 30)
+    check(GK.CalloutIsOff("WSGForeverCallout22") and wsg:GetHeight() == rowsTall(3), "dragging to the tray did not take the callout off")
+    drag(tile("WSGForeverCustomCallout1"), 12 * 36 + 40, 30)
+    check(mine:IsShown(), "one of your own cannot be dragged off the bar")
+    drag(tile("WSGForeverCallout1"), -50, 30)
+    check(GK.CalloutCells("wsg").WSGForeverCallout1[2] == 2, "a drop outside the board should change nothing")
+    -- In combat the arrangement is saved and the bar catches up after.
+    sim.inCombat = true
+    GK.MoveCallout("wsg", "WSGForeverCallout1", 4, 2)
+    check(WSGForeverCallout1.pointY == 0, "the bar moved a button during combat")
+    sim.inCombat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
+    check(WSGForeverCallout1.pointY == -3 * 36, "the bar did not catch up after combat")
+    sim.printed = {}
+    -- Reset: everything back, and the bar lays itself out again.
+    check(ed.restore:IsShown(), "an arranged bar should offer the reset")
+    ed.restore.scripts.OnClick(ed.restore)
+    check(not GK.CalloutsArranged("wsg") and next(GK.db.calloutsOff) == nil and wsg:GetHeight() == rowsTall(4) and mine.pointX == 3.5 * 36,
+        "reset did not hand the bar back to its own layout")
+    for i = 1, 3 do GK.DeleteCustomCallout("wsg", i) end
+    ed:Sync()
+    check(not ed.restore:IsShown() and wsg:GetHeight() == rowsTall(3), "the bar did not go back to full size")
+    SlashCmdList.WSGFOREVER("bar")
+end)
+
 scenario("the Callouts tab takes callouts off, saves what is typed, and never deletes your own in bulk", function()
     local slash, ed = SlashCmdList.WSGFOREVER, GK.CalloutEditor
     slash("bar")
     check(sim.showing("Your own callouts") ~= nil, "/fc bar did not open the Callouts tab")
     check(ed.grids.wsg:IsShown() and not ed.grids.ab:IsShown(), "it should start on the Warsong bar")
-    check(#ed.grids.wsg.tiles == 26 and #ed.grids.ab.tiles == 20 and #ed.slots == 10, "the tab is missing buttons or slots")
+    check(#ed.grids.wsg.tiles == 37 and #ed.grids.ab.tiles == 31 and #ed.slots == 10, "the tab is missing buttons or slots")
     -- Click a tile: off the bar. Again: back on.
     local tile = ed.grids.wsg.tiles[1]
     tile.scripts.OnClick(tile)
@@ -880,7 +968,7 @@ scenario("the Callouts tab takes callouts off, saves what is typed, and never de
     -- The x empties a slot.
     s.clear.scripts.OnClick(s.clear)
     check(not WSGForeverABCustomCallout1:IsShown() and s.label:GetText() == "" and not s.clear:IsShown(), "x did not empty the slot")
-    -- "Put them all back" shows only when a callout is off this bar, and
+    -- The reset button shows only when a callout is off this bar, and
     -- never deletes one of your own: those go one at a time, by their x.
     ed:Sync()
     check(not ed.restore:IsShown(), "with nothing off the bar the button should not show")
