@@ -1,10 +1,10 @@
 # WSGForever
 
-## Unreleased
+## 1.2.1
 - Names in Chinese, Korean, Russian and other alphabets no longer show as boxes: the addon's text now uses the game's own font for your language.
 - A Text font setting (Settings, under Layout) to pick another font for the addon's text, including fonts from your other addons. The enemy frames can still have a font of their own.
 - Long names are shortened by whole letters, which broke names in other alphabets.
-- Carrier health and the drop countdown sit beside the flags on game clients that are not in English.
+- Carrier health and the drop countdown should now sit beside the flags on game clients that are not in English. If they don't on yours, please send a screenshot.
 - The settings window no longer has help texts running into each other or cut-off headings in languages with a wider font.
 
 ## 1.2.0
