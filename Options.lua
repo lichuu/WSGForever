@@ -309,7 +309,7 @@ local function BuildPage(parent, x, y)
     hint:SetWidth(width)
     hint:SetJustifyH("LEFT")
     hint:SetText("While moving, drag the blue boxes and scroll on one to resize it. Preview shows everything outside a battleground. Type /fc help for the chat commands.")
-    y = y - 30
+    y = y - GK.TextRoom(hint, 34, 12)
 
     pages[#pages + 1] = page
     return top - y

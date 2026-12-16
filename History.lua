@@ -15,9 +15,9 @@ local FLAT = "Interface\\Buttons\\WHITE8X8"
 
 -- Column layout: { title, width, how to align }.
 local COLUMNS = {
-    { "Date", 96, "LEFT" }, { "Battleground", 124, "LEFT" }, { "Result", 52, "LEFT" }, { "Score", 46, "CENTER" },
-    { "Time", 50, "RIGHT" }, { "Kills", 44, "RIGHT" }, { "Deaths", 50, "RIGHT" }, { "Honor", 54, "RIGHT" },
-    { "Caps", 40, "RIGHT" }, { "Returns", 56, "RIGHT" },
+    { "Date", 96, "LEFT" }, { "Battleground", 112, "LEFT" }, { "Result", 52, "LEFT" }, { "Score", 46, "CENTER" },
+    { "Time", 50, "RIGHT" }, { "Kills", 44, "RIGHT" }, { "Deaths", 56, "RIGHT" }, { "Honor", 54, "RIGHT" },
+    { "Caps", 40, "RIGHT" }, { "Returns", 62, "RIGHT" },
 }
 
 local views = {} -- each place the list is drawn
@@ -343,9 +343,9 @@ function History:BuildView(parent, x, y)
     -- Only offered when Nova Instance Tracker is installed.
     if type(_G.NITdatabase) == "table" then
         local import = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-        import:SetSize(230, 22)
         import:SetPoint("RIGHT", clear, "LEFT", -8, 0)
         import:SetText("Import from Nova Instance Tracker")
+        import:SetSize(math.max(230, import:GetTextWidth() + 24), 22)
         import:SetScript("OnClick", function()
             local added = History:ImportNova()
             GK.Print(added and added > 0 and (added .. " matches imported from Nova Instance Tracker.")

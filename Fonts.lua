@@ -69,6 +69,12 @@ function GK.SetFont(fs, size, flags)
     fs:SetFont(GK.Font(), size, flags)
 end
 
+-- The room to leave for a wrapped text and the gap under it. Other languages'
+-- fonts are wider and taller, so the same words can take more lines.
+function GK.TextRoom(fs, least, gap)
+    return math.max(least, math.ceil(fs:GetStringHeight()) + gap)
+end
+
 local function Redraw()
     for fs, t in pairs(texts) do
         fs:SetFont(GK.Font(), t[1], t[2])

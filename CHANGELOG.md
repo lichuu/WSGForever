@@ -5,6 +5,7 @@
 - A Text font setting (Settings, under Layout) to pick another font for the addon's text, including fonts from your other addons. The enemy frames can still have a font of their own.
 - Long names are shortened by whole letters, which broke names in other alphabets.
 - Carrier health and the drop countdown sit beside the flags on game clients that are not in English.
+- The settings window no longer has help texts running into each other or cut-off headings in languages with a wider font.
 
 ## 1.2.0
 - Callouts can be dragged where you want them. The Callouts tab of the settings window now shows each bar as a board of squares: drag a callout to any square, onto another callout to swap the two, or up beside the built-in ones. A bar you have not arranged lays itself out as before, and Reset this bar hands an arranged one back.

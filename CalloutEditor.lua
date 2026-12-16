@@ -420,8 +420,8 @@ function editor:Build(parent, x, y, width)
         self:Sync()
     end)
     y = y - 26
-    Text(parent, "GameFontDisableSmall", "Drag a callout to move it. Click one to take it off the bar or put it back; off the bar it still works from its key binding.", x, y, width)
-    y = y - 22
+    local how = Text(parent, "GameFontDisableSmall", "Drag a callout to move it. Click one to take it off the bar or put it back; off the bar it still works from its key binding.", x, y, width)
+    y = y - GK.TextRoom(how, 22, 10)
     self.grids = {}
     for _, bar in ipairs(BARS) do
         self.grids[bar[1]] = MakeBoard(parent, bar[1], x, y, width)
@@ -430,8 +430,8 @@ function editor:Build(parent, x, y, width)
 
     Header(parent, "Your own callouts", x, y, width)
     y = y - 26
-    Text(parent, "GameFontDisableSmall", "A short label for the button and the line it sends to your team; click the icon to choose another. Each can be bound to a key under Key Bindings > WSGForever.", x, y, width)
-    y = y - 34
+    local own = Text(parent, "GameFontDisableSmall", "A short label for the button and the line it sends to your team; click the icon to choose another. Each can be bound to a key under Key Bindings > WSGForever.", x, y, width)
+    y = y - GK.TextRoom(own, 34, 10)
     local half = (width + 20) / 2
     for col = 0, 1 do
         Text(parent, "GameFontDisableSmall", "Label", x + col * half + 46, y)

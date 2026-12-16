@@ -79,6 +79,8 @@ function methods:SetTexture(t) self.texture = t end
 function methods:GetTexture() return self.texture end
 function methods:SetAtlas(a) self.atlas = a end
 function methods:GetAtlas() return self.atlas end
+function methods:GetStringHeight() return 12 end
+function methods:GetTextWidth() return self.text and #self.text * 7 or 50 end
 function methods:GetStringWidth() return self.text and #self.text * 7 or 50 end
 function methods:GetUnboundedStringWidth() return 50 end
 function methods:GetScale() return self.scale or 1 end
