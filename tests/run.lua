@@ -1152,7 +1152,7 @@ local function fontsInUse()
     local used = {}
     for _, f in ipairs(sim.frames) do
         for _, r in ipairs(f.regions) do
-            if r.font then used[r.font] = (used[r.font] or 0) + 1 end
+            if r.font and f ~= WSGForeverFontCheck then used[r.font] = (used[r.font] or 0) + 1 end
         end
     end
     return used
@@ -1175,6 +1175,17 @@ scenario("text is drawn in the client's own font until another is picked", funct
     -- A font from an addon that is gone: back to the game's own.
     GK.SetTextFont("Not Installed")
     check(fontsInUse()[default] and not fontsInUse()[pick], "a missing font should fall back to the game's own")
+    -- A font an addon lists but whose file is gone, which the game throws on.
+    local stub = LibStub
+    LibStub = function()
+        return { List = function() return { "Broken" } end, Fetch = function() return "Interface\\AddOns\\MISSING.ttf" end }
+    end
+    GK.SetTextFont("Broken")
+    GK.db.enemyFont = "Broken"
+    GK.modules.Enemies:ApplyStyle()
+    used = fontsInUse()
+    check(used[default] and next(used) == default and next(used, default) == nil, "a broken font file should fall back to the game's own")
+    GK.db.enemyFont, LibStub = nil, stub
     page.textFontDrop:Pick("")
     check(GK.db.font == nil, "Game default should clear the choice")
     WSGForeverQueue.regions[1]:SetText(nil)

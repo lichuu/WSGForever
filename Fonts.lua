@@ -20,6 +20,17 @@ function GK.SharedMedia()
     return stub and stub("LibSharedMedia-3.0", true)
 end
 
+-- The game throws an error for a font file that isn't there.
+local probe
+local function Usable(file)
+    if not probe then
+        local holder = CreateFrame("Frame", "WSGForeverFontCheck")
+        holder:Hide()
+        probe = holder:CreateFontString()
+    end
+    return (pcall(probe.SetFont, probe, file, 12, ""))
+end
+
 -- The file for a font by name, or nil when no running addon has it.
 function GK.FontFile(name)
     if not name then return nil end
@@ -27,7 +38,8 @@ function GK.FontFile(name)
         if f[1] == name then return f[2] end
     end
     local media = GK.SharedMedia()
-    return media and media:Fetch("font", name, true) or nil
+    local file = media and media:Fetch("font", name, true)
+    return file and Usable(file) and file or nil
 end
 
 -- Names for a font picker; "" is the default, shown as given.

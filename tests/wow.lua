@@ -99,7 +99,10 @@ function methods:GetCenter() return 500, 500 end
 function methods:GetRight() return 600 end
 function methods:GetLeft() return 400 end
 function methods:GetTop() return self.top or 520 end
-function methods:SetFont(file, size, flags) self.font, self.fontSize, self.fontFlags = file, size, flags end
+function methods:SetFont(file, size, flags)
+    if file:find("MISSING", 1, true) then error("FontString:SetFont(): Invalid font file") end
+    self.font, self.fontSize, self.fontFlags = file, size, flags
+end
 function methods:GetBottom() return 480 end
 function methods:CreateFontString() local c = Widget("FontString", self) self.regions[#self.regions + 1] = c return c end
 function methods:CreateTexture() local c = Widget("Texture", self) self.regions[#self.regions + 1] = c return c end
