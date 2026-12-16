@@ -297,6 +297,12 @@ local function BuildPage(parent, x, y)
     local history = MakeButton(parent, third, function() Options:Open("history") end)
     history:SetText("Match history")
     history:SetPoint("TOPLEFT", x, y)
+    -- Everything but the settings window, and enemy frames with a font of their own.
+    Label("Text font", x + third + 16)
+    page.textFontDrop = MakeDropdown(parent, third * 2 - 84, function() return GK.FontList("Game default") end,
+        function() return GK.db.font or "" end,
+        function(name) GK.SetTextFont(name ~= "" and name or nil) end)
+    page.textFontDrop:SetPoint("TOPLEFT", x + third + 92, y)
     y = y - 32
     local hint = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("TOPLEFT", x, y)
@@ -316,6 +322,7 @@ function Options:Sync()
         page.styleDrop:Sync()
         page.textureDrop:Sync()
         page.fontDrop:Sync()
+        page.textFontDrop:Sync()
         page.move:SetText(GK.db.locked and "Move and resize frames" or "Lock frames")
         page.test:SetText(GK.testMode and "End preview" or "Preview")
     end

@@ -7,7 +7,6 @@ local _, GK = ...
 
 local MAX_ROWS = 15
 local HEADER_H = 20
-local FONT = "Fonts\\FRIZQT__.TTF"
 local FLAT = "Interface\\Buttons\\WHITE8X8"
 local BLIZZARD_BAR = "Interface\\TargetingFrame\\UI-StatusBar"
 
@@ -52,10 +51,7 @@ UseStyle("flat")
 -- The bar texture can be chosen separately from the style: one of ours, or
 -- any status bar texture another addon has shared (LibSharedMedia).
 local BUILTIN_TEXTURES = { { "Flat", FLAT }, { "Blizzard", BLIZZARD_BAR }, { "Raid frames", RAID_BAR } }
-local function SharedMedia()
-    local stub = _G.LibStub
-    return stub and stub("LibSharedMedia-3.0", true)
-end
+local SharedMedia = GK.SharedMedia
 
 -- What a running UI suite says its unit frames look like. Every read is
 -- guarded: a suite that is missing, or laid out differently from the version
@@ -122,7 +118,7 @@ local function SuiteLook()
 end
 
 -- The font for names, health and the header: the player's pick, else the
--- suite's, else the style's. Returns the path, the outline flags and the size.
+-- suite's, else the addon's. Returns the path, the outline flags and the size.
 local function TextFont()
     local look = SuiteLook()
     local flags = style.outline and "OUTLINE" or ""
@@ -131,21 +127,12 @@ local function TextFont()
         if look.flags then flags = look.flags end
         if look.fontSize then size = math.max(8, math.min(16, look.fontSize)) end
     end
-    local name = GK.db and GK.db.enemyFont
-    local media = name and SharedMedia()
-    local path = media and media:Fetch("font", name, true)
-    return path or (look and look.font) or FONT, flags, size
+    local path = GK.FontFile(GK.db and GK.db.enemyFont)
+    return path or (look and look.font) or GK.Font(), flags, size
 end
 
 -- Names for the settings page: "" is the style's own font.
-function GK.EnemyFonts()
-    local list = { { "", "Style default" } }
-    local media = SharedMedia()
-    if media then
-        for _, name in ipairs(media:List("font")) do list[#list + 1] = { name, name } end
-    end
-    return list
-end
+function GK.EnemyFonts() return GK.FontList("Style default") end
 
 -- The texture to draw bars with, and whether the player picked it.
 local function BarTexture()
@@ -314,7 +301,7 @@ local function MakeRow(parent, i)
     b.powerBg:SetColorTexture(0, 0, 0, 0.6)
 
     b.name = b.bar:CreateFontString(nil, "OVERLAY")
-    b.name:SetFont("Fonts\\FRIZQT__.TTF", 11, "")
+    b.name:SetFont(GK.Font(), 11, "")
     b.name:SetShadowOffset(1, -1)
     b.name:SetShadowColor(0, 0, 0, 1)
     b.name:SetPoint("LEFT", 5, 0)
@@ -324,7 +311,7 @@ local function MakeRow(parent, i)
     b.name:SetMaxLines(1)
 
     b.hp = b.bar:CreateFontString(nil, "OVERLAY")
-    b.hp:SetFont("Fonts\\FRIZQT__.TTF", 11, "")
+    b.hp:SetFont(GK.Font(), 11, "")
     b.hp:SetShadowOffset(1, -1)
     b.hp:SetShadowColor(0, 0, 0, 1)
     b.hp:SetTextColor(0.92, 0.92, 0.92)
@@ -386,7 +373,7 @@ local function MakeRow(parent, i)
 
     -- How many of our team target this enemy: a small badge left of the row.
     b.targets = b:CreateFontString(nil, "OVERLAY")
-    b.targets:SetFont("Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
+    b.targets:SetFont(GK.Font(), 12, "OUTLINE")
     b.targets:SetPoint("RIGHT", b, "LEFT", -8, 0)
     b.targets:SetTextColor(1, 0.82, 0)
 
@@ -502,7 +489,8 @@ local function SetFittedName(fs, name)
     local maxW = NAME_W
     fs:SetText(name)
     if fs:GetUnboundedStringWidth() <= maxW then return end
-    local first, last = name:match("^(%S+)%s+(%S)")
+    -- The initial is a whole letter, which can be several bytes long.
+    local first, last = name:match("^(%S+)%s+([^%s\128-\191][\128-\191]*)")
     if first then
         fs:SetText(first .. " " .. last .. ".")
         if fs:GetUnboundedStringWidth() > maxW then fs:SetText(first) end
@@ -742,11 +730,11 @@ function Enemies:Init()
 
     -- Header: faction name, alive count, and an accent line.
     local h = f:CreateFontString(nil, "OVERLAY")
-    h:SetFont("Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
+    h:SetFont(GK.Font(), 12, "OUTLINE")
     h:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 1, -HEADER_H + 6)
     f.title = h
     local count = f:CreateFontString(nil, "OVERLAY")
-    count:SetFont("Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
+    count:SetFont(GK.Font(), 12, "OUTLINE")
     count:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -1, -HEADER_H + 6)
     f.count = count
     local line = f:CreateTexture(nil, "ARTWORK")

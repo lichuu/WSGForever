@@ -149,8 +149,28 @@ end
 
 -- Blizzard's capture widgets ---------------------------------------------
 
+-- Calls fn with each capture count ("1/3") shown in or under a frame.
+local function EachCount(frame, fn, depth)
+    depth = depth or 0
+    if depth > 3 then return end
+    for _, region in ipairs({ frame:GetRegions() }) do
+        if region:GetObjectType() == "FontString" then
+            local text = GK.Plain(region:GetText())
+            if type(text) == "string" then
+                -- Drop colour codes like |cffffffff ... |r before matching.
+                text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                local n = text:match("^%s*(%d+)%s*/%s*%d+%s*$")
+                if n then fn(tonumber(n)) end
+            end
+        end
+    end
+    for _, child in ipairs({ frame:GetChildren() }) do EachCount(child, fn, depth + 1) end
+end
+
 -- Finds the widget for each flag. The WeakAura matched these tooltips:
--- "Horde flag captures" sits on the Alliance side, and vice versa.
+-- "Horde flag captures" sits on the Alliance side, and vice versa. They are
+-- in the game's language, so on a client where neither matches, the two rows
+-- with a capture count are told apart by place: the Alliance's is on top.
 local function FindWidgets()
     local found = {}
     local container = _G.UIWidgetTopCenterContainerFrame
@@ -160,6 +180,18 @@ local function FindWidgets()
         if child:IsShown() and type(tip) == "string" then
             if tip:find("Horde flag") then found.Alliance = child
             elseif tip:find("Alliance flag") then found.Horde = child end
+        end
+    end
+    if not found.Alliance and not found.Horde then
+        local rows = {}
+        for _, child in ipairs({ container:GetChildren() }) do
+            local counts, top = 0, GK.Plain(child:GetTop())
+            if child:IsShown() and top then EachCount(child, function() counts = counts + 1 end) end
+            if counts == 1 then rows[#rows + 1] = { child, top } end
+        end
+        if #rows == 2 and rows[1][2] ~= rows[2][2] then
+            table.sort(rows, function(a, b) return a[2] > b[2] end)
+            found.Alliance, found.Horde = rows[1][1], rows[2][1]
         end
     end
     return found
@@ -186,22 +218,7 @@ local function TotalCaptures()
     local container = _G.UIWidgetTopCenterContainerFrame
     if not container then return nil end
     local total, found = 0, 0
-    local function scan(frame, depth)
-        if depth > 3 then return end
-        for _, region in ipairs({ frame:GetRegions() }) do
-            if region:GetObjectType() == "FontString" then
-                local text = GK.Plain(region:GetText())
-                if type(text) == "string" then
-                    -- Drop colour codes like |cffffffff ... |r before matching.
-                    text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-                    local n = text:match("^%s*(%d+)%s*/%s*%d+%s*$")
-                    if n then total, found = total + tonumber(n), found + 1 end
-                end
-            end
-        end
-        for _, child in ipairs({ frame:GetChildren() }) do scan(child, depth + 1) end
-    end
-    scan(container, 0)
+    EachCount(container, function(n) total, found = total + n, found + 1 end)
     if found == 2 then return total end
 end
 
@@ -270,7 +287,7 @@ local function MakeButton(flag)
     b:SetAttribute("type", "macro")
     b:SetAttribute("macrotext", "")
     b.text = b:CreateFontString(nil, "ARTWORK")
-    b.text:SetFont("Fonts\\FRIZQT__.TTF", 14, "OUTLINE")
+    GK.SetFont(b.text, 14, "OUTLINE")
     b.text:SetPoint("LEFT")
     b:SetSize(1, 16)
     return b
@@ -358,7 +375,7 @@ local function MakeLabel()
     f:SetFrameStrata("HIGH")
     f:SetSize(1, 16)
     f.text = f:CreateFontString(nil, "ARTWORK")
-    f.text:SetFont("Fonts\\FRIZQT__.TTF", 14, "OUTLINE")
+    GK.SetFont(f.text, 14, "OUTLINE")
     f.text:SetPoint("LEFT")
     return f
 end
@@ -470,7 +487,7 @@ local function MakeLowBanner()
     skull:SetPoint("LEFT", 12, 0)
     skull:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame-Skull")
     local text = plate:CreateFontString(nil, "OVERLAY")
-    text:SetFont("Fonts\\FRIZQT__.TTF", 14, "OUTLINE")
+    GK.SetFont(text, 14, "OUTLINE")
     text:SetPoint("LEFT", skull, "RIGHT", 8, 0)
     text:SetTextColor(1, 0.4, 0.35)
     text:SetText("ENEMY FC LOW")
@@ -507,7 +524,7 @@ local function MakeSpawnFrame()
     f:SetSize(190, 24)
     f:SetFrameStrata("LOW") -- under bags and other windows
     f.text = f:CreateFontString(nil, "OVERLAY")
-    f.text:SetFont("Fonts\\FRIZQT__.TTF", 16, "OUTLINE")
+    GK.SetFont(f.text, 16, "OUTLINE")
     f.text:SetPoint("CENTER")
     GK.MakeMovable(f, "Flag spawn", { "TOP", "TOP", 0, -146 })
     spawnFrame = f
@@ -693,9 +710,9 @@ function FC:Refresh()
     -- Size of the HP / timer text and our carrier names.
     local scale = GK.Scale("Carrier text")
     for _, flag in ipairs({ "Alliance", "Horde" }) do
-        labels[flag].text:SetFont("Fonts\\FRIZQT__.TTF", 14 * scale, "OUTLINE")
+        GK.SetFont(labels[flag].text, 14 * scale, "OUTLINE")
         labels[flag]:SetHeight(16 * scale)
-        buttons[flag].text:SetFont("Fonts\\FRIZQT__.TTF", 14 * scale, "OUTLINE")
+        GK.SetFont(buttons[flag].text, 14 * scale, "OUTLINE")
         buttons[flag]:SetHeight(16 * scale)
     end
     spawnFrame:SetShown(GK.db.carriers and (inWSG or GK.ShouldShowAll()))

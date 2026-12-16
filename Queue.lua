@@ -92,7 +92,7 @@ function Queue:Init()
     frame:SetFrameStrata("DIALOG")
     for i = 1, SLOTS do
         local row = frame:CreateFontString(nil, "OVERLAY")
-        row:SetFont("Fonts\\FRIZQT__.TTF", 16, "OUTLINE")
+        GK.SetFont(row, 16, "OUTLINE")
         row:SetPoint("TOP", 0, -(i - 1) * 24)
         row:Hide()
         rows[i] = row

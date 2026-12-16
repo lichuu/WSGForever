@@ -105,7 +105,7 @@ function Rez:Init()
     f:SetSize(160, 36)
     f:SetFrameStrata("LOW") -- under bags and other windows
     f.text = f:CreateFontString(nil, "OVERLAY")
-    f.text:SetFont("Fonts\\FRIZQT__.TTF", 14, "OUTLINE")
+    GK.SetFont(f.text, 14, "OUTLINE")
     f.text:SetPoint("CENTER")
     GK.MakeMovable(f, "RezTimer", { "TOP", "TOP", 0, -110 })
     self.frame = f

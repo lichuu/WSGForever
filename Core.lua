@@ -34,6 +34,7 @@ local defaults = {
     calloutsOff = {}, -- built-in callouts taken off the bars, by button name
     customCallouts = {}, -- your own callouts: [bar][slot] = { label, msg }
     calloutGrid = {}, -- bars arranged by hand: [bar][button name] = { row, column }
+    -- font: the font for the addon's text, by name; none is the game's own
     enemyStyle = "flat", -- look of the enemy frames, one of GK.enemyStyles
     minimapButton = true,
     minimapAngle = 205, -- degrees around the minimap

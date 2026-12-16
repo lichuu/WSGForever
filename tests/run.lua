@@ -1147,6 +1147,80 @@ scenario("the game's carrier frames can be hidden: off screen and invisible, and
     sim.printed = {}
 end)
 
+-- Every font the addon has put on its text, by file.
+local function fontsInUse()
+    local used = {}
+    for _, f in ipairs(sim.frames) do
+        for _, r in ipairs(f.regions) do
+            if r.font then used[r.font] = (used[r.font] or 0) + 1 end
+        end
+    end
+    return used
+end
+
+scenario("text is drawn in the client's own font until another is picked", function()
+    local default, pick = "Fonts\\GAMEDEFAULT.TTF", "Fonts\\ARIALN.TTF"
+    local used = fontsInUse()
+    check(used[default] and next(used) == default and next(used, default) == nil, "some text is not in the game's own font")
+    local page = GK.modules.Options.pages[1]
+    WSGForeverQueue.regions[1]:SetText("kept")
+    page.textFontDrop:Pick("Arial Narrow")
+    used = fontsInUse()
+    check(GK.db.font == "Arial Narrow" and used[pick] and not used[default], "a picked font did not reach all the text")
+    check(WSGForeverQueue.regions[1]:GetText() == "kept" and WSGForeverQueue.regions[1].fontSize == 16, "changing the font lost text or its size")
+    -- The enemy frames can still have a font of their own.
+    page.fontDrop:Pick("Morpheus")
+    check(WSGForeverEnemy1.children[1].regions[3].font == "Fonts\\MORPHEUS.TTF" and WSGForeverQueue.regions[1].font == pick, "the enemy frames should keep their own font")
+    page.fontDrop:Pick("")
+    -- A font from an addon that is gone: back to the game's own.
+    GK.SetTextFont("Not Installed")
+    check(fontsInUse()[default] and not fontsInUse()[pick], "a missing font should fall back to the game's own")
+    page.textFontDrop:Pick("")
+    check(GK.db.font == nil, "Game default should clear the choice")
+    WSGForeverQueue.regions[1]:SetText(nil)
+end)
+
+scenario("a long name is shortened by whole letters in any alphabet", function()
+    local real = GK.ScoreRows
+    local row = WSGForeverEnemy1
+    local name
+    for _, r in ipairs(row.children[1].regions) do
+        if r.kind == "FontString" then name = name or r end
+    end
+    -- Too wide for the row unless shortened.
+    name.GetUnboundedStringWidth = function(self) return (self.text or ""):find("%.$") and 50 or 500 end
+    for _, case in ipairs({ { "张三丰 李四", "张三丰 李." }, { "Tear Gas", "Tear G." }, { "Жанна Шторм", "Жанна Ш." } }) do
+        GK.ScoreRows = function() return { { name = case[1], classToken = "MAGE", faction = 1 - GK.PlayerFactionIndex(), deaths = 0 } } end
+        sim.fire("UPDATE_BATTLEFIELD_SCORE")
+        check(name:GetText() == case[2], case[1] .. " was shortened to " .. tostring(name:GetText()))
+    end
+    name.GetUnboundedStringWidth = nil
+    GK.ScoreRows = real
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+end)
+
+scenario("the flag rows are found on a client in another language", function()
+    local old = UIWidgetTopCenterContainerFrame
+    local function rows(allianceTip, hordeTip)
+        local c = CreateFrame("Frame", "UIWidgetTopCenterContainerFrame")
+        local made = {}
+        -- Listed bottom row first, with a row that is no capture count.
+        for i, r in ipairs({ { hordeTip, 400, "0/3" }, { "x", 440, "24:10" }, { allianceTip, 420, "|cffffffff1/3|r" } }) do
+            made[i] = CreateFrame("Frame", nil, c)
+            made[i].tooltip, made[i].top = r[1], r[2]
+            made[i]:CreateFontString():SetText(r[3])
+        end
+        sim.fire("UPDATE_UI_WIDGET")
+        return made[3], made[1]
+    end
+    for _, tips in ipairs({ { "Horde flag captures", "Alliance flag captures" }, { "夺取部落旗帜", "夺取联盟旗帜" } }) do
+        local alliance, horde = rows(tips[1], tips[2])
+        check(WSGForeverFCAlliance.anchoredTo == alliance and WSGForeverFCHorde.anchoredTo == horde, "flag rows not found with tooltip " .. tips[1])
+    end
+    UIWidgetTopCenterContainerFrame = old
+    sim.fire("UPDATE_UI_WIDGET")
+end)
+
 -- Release pages show RELEASE_NOTES.md, which must be the newest version's notes.
 current = "release notes"
 count = count + 1

@@ -146,7 +146,7 @@ local function MakeButton(parent, spec)
     b:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
 
     b.text = b:CreateFontString(nil, "OVERLAY")
-    b.text:SetFont("Fonts\\FRIZQT__.TTF", 10, "THICKOUTLINE")
+    GK.SetFont(b.text, 10, "THICKOUTLINE")
     -- The outline makes the game measure the label wider and taller than it
     -- draws, so true centre is 2 right and half a step down (measured in game).
     b.text:SetPoint("CENTER", 2, -0.5)

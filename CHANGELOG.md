@@ -1,5 +1,11 @@
 # WSGForever
 
+## Unreleased
+- Names in Chinese, Korean, Russian and other alphabets no longer show as boxes: the addon's text now uses the game's own font for your language.
+- A Text font setting (Settings, under Layout) to pick another font for the addon's text, including fonts from your other addons. The enemy frames can still have a font of their own.
+- Long names are shortened by whole letters, which broke names in other alphabets.
+- Carrier health and the drop countdown sit beside the flags on game clients that are not in English.
+
 ## 1.2.0
 - Callouts can be dragged where you want them. The Callouts tab of the settings window now shows each bar as a board of squares: drag a callout to any square, onto another callout to swap the two, or up beside the built-in ones. A bar you have not arranged lays itself out as before, and Reset this bar hands an arranged one back.
 - Callouts that are off the bar wait in a tray beside the board. Click or drag one to put it back, or drag a callout to the tray to take it off.
