@@ -31,6 +31,15 @@ local hiddenSide = { name = "Bella", surname = "Lefay", side = "hidden" }
 
 local function say(msg) sim.fire("CHAT_MSG_BG_SYSTEM_NEUTRAL", msg) end
 
+-- The unit a macro line acts on, going through its conditions the way the
+-- game does when the button is pressed.
+local function aimsAt(line)
+    for unit, cond in (line or ""):gmatch("%[@(%w+),?(%a*)%]") do
+        local u = sim.units[unit]
+        if u and (cond == "" or cond == "exists" or (cond == "harm" and u.side == "enemy")) then return unit end
+    end
+end
+
 local function scenario(name, fn)
     current = name
     count = count + 1
@@ -112,6 +121,68 @@ scenario("no countdown while both of the game's carrier frames are showing", fun
     sim.units.arena1, sim.units.arena2 = nil, nil -- hidden from the addon, frames still shown
     sim.run(3)
     check(not dropped(), "showed Dropped while two carrier frames were on screen")
+end)
+
+scenario("the enemy carrier keys find the carrier when pressed, so a pickup during combat is not missed", function()
+    -- Buttons can't be changed in combat, and the enemy carrier is not
+    -- always in the first slot: it was the second in every match recorded.
+    local name = WSGForeverFCHorde -- the Horde flag is ours, so its carrier is the enemy
+    local function all(unit, when)
+        check(aimsAt(WSGForeverBindTargetEFC:GetAttribute("macrotext")) == unit, "target key wrong " .. when)
+        check(aimsAt(WSGForeverBindPingEFC:GetAttribute("macrotext")) == unit, "ping key wrong " .. when)
+        for i = 1, 3 do
+            check(name:GetAttribute("type" .. i) == "macro" and aimsAt(name:GetAttribute("macrotext" .. i)) == unit,
+                "click " .. i .. " on the enemy carrier's name wrong " .. when)
+        end
+    end
+    sim.inCombat = true
+    sim.setCarrier(2, enemy)
+    sim.fire("ARENA_OPPONENT_UPDATE")
+    sim.run(1)
+    all("arena2", "after a pickup in combat")
+    sim.setCarrier(1, friend)
+    sim.fire("ARENA_OPPONENT_UPDATE")
+    sim.run(1)
+    all("arena2", "with our own carrier in the first slot")
+    check(name:GetAttribute("macrotext1"):find("^/target %[") and name:GetAttribute("macrotext2"):find("^/focus %[")
+        and name:GetAttribute("macrotext3"):find("^/ping %[.* attack$"), "left, right and middle click should target, focus and ping")
+    sim.inCombat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
+    -- Where the conditions can't tell (nobody attackable), the last slot the
+    -- enemy carrier was seen in is used, not our own carrier's.
+    sim.setCarrier(2, { name = "Hella", surname = "Slick", side = "hidden" })
+    sim.run(1)
+    all("arena2", "when the carriers' sides can't be read")
+    sim.setCarrier(2, nil)
+    sim.run(1)
+    all(nil, "with only our own carrier out")
+end)
+
+scenario("a carrier the game puts on the wrong side for a moment does not take the other's place", function()
+    sim.setCarrier(2, enemy)
+    sim.run(2)
+    check(GK.GetEFC() == "Hella-Slick", "enemy carrier not found: " .. tostring(GK.GetEFC()))
+    -- Our carrier picks up and is reported as an enemy; being in our raid says otherwise.
+    sim.setCarrier(1, { name = "Cheat", surname = "Jump", side = "enemy", inRaid = true })
+    sim.run(1)
+    check(GK.GetEFC() == "Hella-Slick", "our own carrier was shown as the enemy's: " .. tostring(GK.GetEFC()))
+    check(GK.GetOurFC() == "Cheat-Jump", "our carrier not found: " .. tostring(GK.GetOurFC()))
+    -- The other way round: the enemy carrier reported as a friend.
+    sim.setCarrier(1, friend)
+    sim.setCarrier(2, { name = "Hella", surname = "Slick", side = "friend" })
+    sim.run(1)
+    check(GK.GetEFC() == "Hella-Slick" and GK.GetOurFC() == "Cheat-Jump", "an enemy carrier reported as a friend swapped the names")
+    -- Both on one side and nothing to tell them apart: what was known stands.
+    sim.setCarrier(1, { name = "Cheat", surname = "Jump", side = "enemy" })
+    sim.setCarrier(2, enemy)
+    sim.run(1)
+    check(GK.GetEFC() == "Hella-Slick" and GK.GetOurFC() == "Cheat-Jump", "two carriers on one side should change nothing")
+    check(not dropped(), "showed Dropped while both flags were carried")
+    -- One of ours alone and misreported is still ours.
+    sim.setCarrier(2, nil)
+    sim.setCarrier(1, { name = "Cheat", surname = "Jump", side = "enemy", inRaid = true })
+    sim.run(1)
+    check(GK.GetOurFC() == "Cheat-Jump", "a lone carrier from our raid was taken for an enemy")
 end)
 
 scenario("a capture starts the spawn timer, not a drop countdown", function()
@@ -1022,8 +1093,10 @@ scenario("every key binding presses a button that exists and has a name in the m
     -- the carrier keys point at the carrier slot once someone is carrying
     sim.setCarrier(1, enemy)
     sim.run(1)
-    check(WSGForeverBindPingEFC:GetAttribute("macrotext") == "/ping [@arena1] attack", "ping key not aimed at the enemy carrier")
-    check(WSGForeverBindTargetEFC:GetAttribute("unit") == "arena1", "target key not aimed at the enemy carrier")
+    local ping, target = WSGForeverBindPingEFC:GetAttribute("macrotext"), WSGForeverBindTargetEFC:GetAttribute("macrotext")
+    check(ping:find("^/ping %[") and ping:find(" attack$") and aimsAt(ping) == "arena1", "ping key not aimed at the enemy carrier: " .. ping)
+    check(WSGForeverBindTargetEFC:GetAttribute("type") == "macro" and target:find("^/target %[") and aimsAt(target) == "arena1",
+        "target key not aimed at the enemy carrier: " .. target)
     -- pinging by name must not fall through to your current target when they are out of range
     say("The Alliance Flag was picked up by Cheat Jump!")
     check(WSGForeverBindPingFC:GetAttribute("macrotext") ==

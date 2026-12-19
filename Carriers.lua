@@ -35,15 +35,20 @@ end
 -- The game's unit slots for flag carriers (arena1/arena2 in BGs).
 -- On Forever these slots hold carriers from both teams, so check the side.
 -- Whether a carrier slot holds an enemy; nil if the game won't say.
+local function InOurGroup(unit)
+    return (GK.Plain(UnitInRaid(unit)) or GK.Plain(UnitInParty(unit))) and true or false
+end
+
 local function IsEnemy(unit)
+    -- Someone in our own raid is never an enemy, whatever the game says of
+    -- a carrier who has just picked up.
+    if InOurGroup(unit) then return false end
     local friend = GK.Plain(UnitIsFriend("player", unit))
     if friend ~= nil then return not friend end
     local enemy = GK.Plain(UnitIsEnemy("player", unit))
     if enemy ~= nil then return enemy end
     local faction = GK.Plain(UnitFactionGroup(unit))
     if faction then return faction ~= UnitFactionGroup("player") end
-    -- Someone in our own raid is never an enemy.
-    if GK.Plain(UnitInRaid(unit)) or GK.Plain(UnitInParty(unit)) then return false end
 end
 
 -- Second result is true when a slot is filled but its side can't be read,
@@ -56,11 +61,16 @@ local function CarrierUnit(wantEnemy)
             exists[i], enemy[i] = true, IsEnemy(unit)
         end
     end
-    -- Two carriers are always one from each team, so a side the game won't
-    -- give is the opposite of the other carrier's.
+    -- Two carriers are always one from each team. The one in our group is
+    -- ours; failing that, a side the game won't give is the opposite of the
+    -- other carrier's. Both on one side can't be: wait for the game to
+    -- correct itself, and what was known before stands.
     if exists[1] and exists[2] then
-        if enemy[1] == nil and enemy[2] ~= nil then enemy[1] = not enemy[2]
-        elseif enemy[2] == nil and enemy[1] ~= nil then enemy[2] = not enemy[1] end
+        local ours1, ours2 = InOurGroup("arena1"), InOurGroup("arena2")
+        if ours1 ~= ours2 then enemy[1], enemy[2] = not ours1, not ours2
+        elseif enemy[1] == nil and enemy[2] ~= nil then enemy[1] = not enemy[2]
+        elseif enemy[2] == nil and enemy[1] ~= nil then enemy[2] = not enemy[1]
+        elseif enemy[1] == enemy[2] then enemy[1], enemy[2] = nil, nil end
     end
     local unsure = false
     for i = 1, 2 do
@@ -325,14 +335,23 @@ local function MakeBindButtons()
     end
 end
 
+-- A line that acts on the enemy carrier. Buttons can't be changed in combat,
+-- so the line finds the carrier itself when it is pressed: whichever carrier
+-- slot holds someone we can attack, else the slot the enemy carrier was last
+-- seen in.
+local efcSlot = "arena1"
+local function OnEnemyCarrier(command, rest)
+    return string.format("/%s [@arena1,harm][@arena2,harm][@%s,exists]%s", command, efcSlot, rest or "")
+end
+
 local function ApplyMacros()
     if InCombatLockdown() then return end
+    efcSlot = GK.EnemyCarrierUnit() or efcSlot
     if bindButtons.PingEFC then
-        local unit = GK.EnemyCarrierUnit() or "arena1"
-        bindButtons.TargetEFC:SetAttribute("type", "target")
-        bindButtons.TargetEFC:SetAttribute("unit", unit)
+        bindButtons.TargetEFC:SetAttribute("type", "macro")
+        bindButtons.TargetEFC:SetAttribute("macrotext", OnEnemyCarrier("target"))
         bindButtons.PingEFC:SetAttribute("type", "macro")
-        bindButtons.PingEFC:SetAttribute("macrotext", "/ping [@" .. unit .. "] attack")
+        bindButtons.PingEFC:SetAttribute("macrotext", OnEnemyCarrier("ping", " attack"))
         local ours = GK.GetOurFC()
         bindButtons.PingFC:SetAttribute("type", "macro")
         bindButtons.PingFC:SetAttribute("macrotext", ours and GK.OnNamedTarget(ours, "/ping [@target,exists] assist") or "")
@@ -340,19 +359,17 @@ local function ApplyMacros()
     for flag, s in pairs(state) do
         local b = buttons[flag]
         if flag == OurFlag() then
-            -- Enemy carrier: target the game's carrier slot directly, the way
-            -- BattleGroundEnemies does. Works in combat and when the flag
-            -- changes hands, no name needed. Right click sets focus, middle
-            -- click pings Attack.
-            local unit = GK.EnemyCarrierUnit() or "arena1"
-            b:SetAttribute("unit", unit)
-            b:SetAttribute("type1", "target")
-            b:SetAttribute("type2", "focus")
+            -- Enemy carrier: the game's carrier slot, no name needed, so it
+            -- works when the flag changes hands. Right click sets focus,
+            -- middle click pings Attack.
+            b:SetAttribute("type1", "macro")
+            b:SetAttribute("type2", "macro")
             b:SetAttribute("type3", "macro")
-            b:SetAttribute("macrotext3", "/ping [@" .. unit .. "] attack")
+            b:SetAttribute("macrotext1", OnEnemyCarrier("target"))
+            b:SetAttribute("macrotext2", OnEnemyCarrier("focus"))
+            b:SetAttribute("macrotext3", OnEnemyCarrier("ping", " attack"))
         else
             -- Our own carrier: target by name.
-            b:SetAttribute("unit", nil)
             b:SetAttribute("type1", "macro")
             b:SetAttribute("type2", "macro")
             b:SetAttribute("type3", "macro")

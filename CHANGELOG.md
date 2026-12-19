@@ -1,5 +1,9 @@
 # WSGForever
 
+## Unreleased
+- The target and ping keys for the enemy flag carrier, and clicking the enemy carrier's name, now find the carrier at the moment you press. Before, a pickup while you were in combat could leave them aimed at your own carrier, or at nobody, until the fight ended.
+- The enemy carrier's name, health and low warning no longer jump to your own carrier for a moment when the game reports a fresh pickup on the wrong side.
+
 ## 1.2.1
 - Names in Chinese, Korean, Russian and other alphabets no longer show as boxes: the addon's text now uses the game's own font for your language.
 - A Text font setting (Settings, under Layout) to pick another font for the addon's text, including fonts from your other addons. The enemy frames can still have a font of their own.
