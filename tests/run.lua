@@ -1264,6 +1264,48 @@ scenario("text is drawn in the client's own font until another is picked", funct
     WSGForeverQueue.regions[1]:SetText(nil)
 end)
 
+scenario("the combat log runs for battlegrounds only, when turned on, and survives a reload", function()
+    local calls, answer = {}, nil
+    LoggingCombat = function(on)
+        if on == nil then
+            if answer == nil then error("not allowed") end -- what Forever does
+            return answer
+        end
+        calls[#calls + 1] = on
+    end
+    local function go(kind)
+        sim.instanceType = kind
+        sim.zone, sim.instanceID = kind == "none" and "Orgrimmar" or nil, kind == "none" and 1 or nil
+        calls = {}
+        sim.fire("PLAYER_ENTERING_WORLD")
+        sim.run(7)
+    end
+    GK.db.combatLog = false
+    go("none"); go("pvp")
+    check(#calls == 0, "logged with the setting off")
+    go("none")
+    GK.db.combatLog = true
+    go("none")
+    check(#calls == 0, "touched the log in a city")
+    go("pvp")
+    check(calls[1] == true and calls[#calls] == true, "not logging in a battleground")
+    check(GK.db.combatLogStarted == true, "a reload would forget to stop the log")
+    go("none")
+    check(#calls == 1 and calls[1] == false, "leaving did not stop the log exactly once")
+    go("pvp")
+    GK.db.combatLog = false
+    calls = {}
+    GK.Refresh()
+    check(calls[1] == false, "turning the setting off mid-match left it running")
+    go("none")
+    GK.db.combatLog, answer = true, true
+    go("pvp"); go("none")
+    check(#calls == 0, "stopped a log started by hand")
+    GK.db.combatLog, LoggingCombat = false, nil
+    go("pvp")
+    sim.instanceType, sim.zone, sim.instanceID = "pvp", nil, nil
+end)
+
 scenario("a long name is shortened by whole letters in any alphabet", function()
     local real = GK.ScoreRows
     local row = WSGForeverEnemy1

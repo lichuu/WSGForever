@@ -50,6 +50,8 @@ local SECTIONS = {
             "Shows teammates on the battlefield map as bigger dots in their class colours. /fc scale map and /fc scale mapdots change the sizes." },
         { "history", "Record match history", "Keeps a record of every finished battleground.",
             "Keeps the result, score and your scoreboard line for every battleground you finish. /fc history shows them." },
+        { "combatLog", "Save combat log", "Writes each battleground to a log file.",
+            "Turns on the game's combat log when you enter a battleground and off when you leave. The files are in the game's Logs folder." },
         { "minimapButton", "Minimap button", "The button that opens this page.",
             "The minimap button that opens this page. /fc minimap brings it back." },
     } },
