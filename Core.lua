@@ -17,6 +17,7 @@ local defaults = {
 
     efcLowAlert = true,
     raidFlag = true,
+    flagSpawn = true, -- countdown to the flags spawning after a capture; needs carriers
     rezTimer = true,
     rezInterval = 31.5,
     wsgRezThreshold = 2,
@@ -33,6 +34,8 @@ local defaults = {
     queueAlert = true, -- countdown to enter when a battleground queue pops
     queueSound = false, -- ding on a queue pop, heard with sound effects muted
     enemyNames = true, -- names on the enemy frames
+    enemyHeader = true, -- faction name and alive count above the enemy frames
+    enemyTargets = true, -- how many of us target each enemy, beside their row
     adButton = false, -- a button on the callout bars that tells your team about the addon
     calloutsOff = {}, -- built-in callouts taken off the bars, by button name
     customCallouts = {}, -- your own callouts: [bar][slot] = { label, msg }

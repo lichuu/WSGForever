@@ -739,10 +739,72 @@ scenario("enemy frame styles resize the rows, wait for combat to end, and reject
     slash("test")
 end)
 
+scenario("the flag spawn countdown, enemy header and target counts can each be turned off", function()
+    local page = GK.modules.Options.pages[1]
+    local function click(key)
+        for _, c in ipairs(page.checks) do
+            if c.key == key then c:GetScript("OnClick")(c) return end
+        end
+        check(false, "no checkbox for " .. key)
+    end
+    GK.SetTestMode(true)
+    sim.run(1)
+    local f, row = WSGForeverEnemies, WSGForeverEnemy1
+    local function all(on, when)
+        check(WSGForeverFlagSpawn:IsShown() == on, "flag spawn countdown wrong " .. when)
+        check(f.title:IsShown() == on and f.count:IsShown() == on and f.line:IsShown() == on, "enemy header wrong " .. when)
+        check(row.targets:IsShown() == on, "target count wrong " .. when)
+    end
+    all(true, "by default")
+    click("flagSpawn"); click("enemyHeader"); click("enemyTargets")
+    sim.run(1)
+    all(false, "when turned off")
+    check(f:IsShown() and row:IsShown() and row.name:IsShown(), "turning parts off hid the enemy frames")
+    check(WSGForeverEnemies:GetHeight() > 0 and GK.db.carriers, "turning the countdown off touched carrier health")
+    click("flagSpawn"); click("enemyHeader"); click("enemyTargets")
+    sim.run(1)
+    all(true, "when turned back on")
+    GK.SetTestMode(false)
+end)
+
+scenario("every setting has one switch, and each section of the page shows only its own", function()
+    SlashCmdList.WSGFOREVER("")
+    local page = GK.modules.Options.pages[#GK.modules.Options.pages]
+    local seen, visible = {}, 0
+    for i in ipairs(page.bodies) do
+        page:Select(i)
+        for _, c in ipairs(page.checks) do
+            if c:IsVisible() then
+                check(not seen[c.key], c.key .. " is in two sections")
+                seen[c.key] = true
+                visible = visible + 1
+            end
+        end
+    end
+    check(visible == #page.checks, "some switches are in no section")
+    for key, value in pairs(GK.db) do
+        if type(value) == "boolean" and key ~= "locked" and key ~= "adButton" and key ~= "combatLogStarted" then
+            check(seen[key], "no switch for " .. key)
+        end
+    end
+    -- Parts of a setting dim while it is off, and the switch follows the setting.
+    local function switch(key)
+        for _, c in ipairs(page.checks) do if c.key == key then return c end end
+    end
+    check(switch("enemyNames"):GetAlpha() == 1 and switch("enemies").on, "enemy frame switches should be on")
+    switch("enemies"):GetScript("OnClick")()
+    check(not switch("enemies").on and switch("enemyNames"):GetAlpha() < 1, "a part should dim while its setting is off")
+    switch("enemies"):GetScript("OnClick")()
+    check(switch("enemies").on and switch("enemyNames"):GetAlpha() == 1, "a part should light up again")
+    page:Select(1)
+    SlashCmdList.WSGFOREVER("")
+end)
+
 scenario("the style dropdown lists every style, and picking a style or texture applies it", function()
     local slash = SlashCmdList.WSGFOREVER
     slash("")
     local page = GK.modules.Options.pages[#GK.modules.Options.pages] -- the window's copy
+    page:Select(2)
     check(sim.showing("^Flat$") ~= nil, "the dropdown does not show the current style")
     check(sim.showing("^Dark compact$") == nil, "the list is open before it was clicked")
     page.styleDrop:Open()

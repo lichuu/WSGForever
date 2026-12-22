@@ -732,7 +732,7 @@ function FC:Refresh()
         GK.SetFont(buttons[flag].text, 14 * scale, "OUTLINE")
         buttons[flag]:SetHeight(16 * scale)
     end
-    spawnFrame:SetShown(GK.db.carriers and (inWSG or GK.ShouldShowAll()))
+    spawnFrame:SetShown(GK.db.carriers and GK.db.flagSpawn and (inWSG or GK.ShouldShowAll()))
     -- A sample while unlocked or testing so it can be placed.
     if not inWSG then
         spawnFrame.text:SetText(GK.ShouldShowAll() and SPAWN_TEXT:format(FLAG_RESPAWN) or "")
