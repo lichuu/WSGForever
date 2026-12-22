@@ -174,9 +174,6 @@ function GK.ScoreRows()
         if C_PvP and C_PvP.GetScoreInfo then
             local info = C_PvP.GetScoreInfo(i)
             if info then name, classToken, faction, deaths = info.name, info.classToken, info.faction, info.deaths end
-        elseif GetBattlefieldScore then
-            local _
-            name, _, _, deaths, _, faction, _, _, _, classToken = GetBattlefieldScore(i)
         end
         name = GK.Plain(name)
         if name then

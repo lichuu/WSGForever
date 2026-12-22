@@ -31,9 +31,6 @@ local function CountEnemyDeaths()
         if C_PvP and C_PvP.GetScoreInfo then
             local info = C_PvP.GetScoreInfo(i)
             if info then deaths, faction = info.deaths, info.faction end
-        else
-            local _
-            _, _, _, deaths, _, faction = GetBattlefieldScore(i)
         end
         deaths, faction = GK.Plain(deaths), GK.Plain(faction)
         if deaths and faction ~= nil and faction ~= mine then total = total + deaths end

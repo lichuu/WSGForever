@@ -177,22 +177,6 @@ local function Scores()
 end
 function GetNumBattlefieldScores() return #Scores() end
 C_PvP = { GetScoreInfo = function(i) return Scores()[i] end }
--- The older scoreboard call, with its positional results.
-function GetBattlefieldScore(i)
-    local r = Scores()[i]
-    if not r then return nil end
-    -- sim.scoreLayout "modern" has no rank column, as on newer clients.
-    if sim.scoreLayout == "modern" then
-        return r.name, r.killingBlows, r.honorableKills, r.deaths, r.honorGained, r.faction, "Race", "Class", r.classToken, r.damageDone, r.healingDone
-    end
-    return r.name, r.killingBlows, r.honorableKills, r.deaths, r.honorGained, r.faction, 0, "Race", "Class", r.classToken, r.damageDone, r.healingDone
-end
-function GetBattlefieldStatData(i, j)
-    local r = Scores()[i]
-    local st = r and r.stats
-    if st == SECRET then return SECRET end
-    return type(st) == "table" and st[j] and st[j].pvpStatValue or nil
-end
 function GetBattlefieldWinner() return sim.winner end
 function GetBattlefieldInstanceRunTime() return sim.runTimeMs or 0 end
 function RequestBattlefieldScoreData() end

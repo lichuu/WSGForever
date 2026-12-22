@@ -35,42 +35,17 @@ end
 -- One line of the scoreboard as plain values where the game allows:
 -- name, faction (0 Horde, 1 Alliance), class token, then a table of numbers.
 local function ScoreLine(i)
-    -- GetBattlefieldScore first: it is the call known to return readable
-    -- numbers on Forever. The newer one is the fallback.
-    if GetBattlefieldScore then
-        local r = { GetBattlefieldScore(i) }
-        local name, kills, hk, deaths, honor, faction = r[1], r[2], r[3], r[4], r[5], r[6]
-        -- What follows differs between clients (some have a rank column), so
-        -- find the class token by what it is: damage and healing come after it.
-        local classToken, at
-        for k = 7, 12 do
-            local v = GK.Plain(r[k])
-            if type(v) == "string" and RAID_CLASS_COLORS and RAID_CLASS_COLORS[v] then classToken, at = v, k break end
-        end
-        local row = { kills = Num(kills), hk = Num(hk), deaths = Num(deaths), honor = Num(honor),
-            damage = at and Num(r[at + 1]), healing = at and Num(r[at + 2]) }
-        -- The newer call names its fields, so use it for the class if needed.
-        if not classToken and C_PvP and C_PvP.GetScoreInfo then
-            local ok, info = pcall(C_PvP.GetScoreInfo, i)
-            local v = ok and type(info) == "table" and GK.Plain(info.classToken)
-            if type(v) == "string" then classToken = v end
-        end
-        -- Battleground-specific columns: in Warsong Gulch, captures then returns.
-        if GetBattlefieldStatData then
-            row.caps, row.returns = Num(GetBattlefieldStatData(i, 1)), Num(GetBattlefieldStatData(i, 2))
-        end
-        return GK.Plain(name), Num(faction), classToken, row
-    elseif C_PvP and C_PvP.GetScoreInfo then
-        local info = C_PvP.GetScoreInfo(i)
-        if not info then return nil end
-        local row = { kills = Num(info.killingBlows), hk = Num(info.honorableKills), deaths = Num(info.deaths),
-            honor = Num(info.honorGained), damage = Num(info.damageDone), healing = Num(info.healingDone) }
-        if type(info.stats) == "table" then
-            row.caps = info.stats[1] and Num(info.stats[1].pvpStatValue)
-            row.returns = info.stats[2] and Num(info.stats[2].pvpStatValue)
-        end
-        return GK.Plain(info.name), Num(info.faction), GK.Plain(info.classToken), row
+    local info = C_PvP and C_PvP.GetScoreInfo and C_PvP.GetScoreInfo(i)
+    if not info then return nil end
+    local row = { kills = Num(info.killingBlows), hk = Num(info.honorableKills), deaths = Num(info.deaths),
+        honor = Num(info.honorGained), damage = Num(info.damageDone), healing = Num(info.healingDone) }
+    -- Battleground-specific columns: in Warsong Gulch, captures then returns.
+    local stats = GK.Plain(info.stats)
+    if stats then
+        row.caps = stats[1] and Num(stats[1].pvpStatValue)
+        row.returns = stats[2] and Num(stats[2].pvpStatValue)
     end
+    return GK.Plain(info.name), Num(info.faction), GK.Plain(info.classToken), row
 end
 
 -- The whole scoreboard at the end of a match: your own line, and both teams
