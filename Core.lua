@@ -31,6 +31,9 @@ local defaults = {
     combatLog = false, -- write battlegrounds to the game's combat log file
     --@end-debug@
     matchTimer = true, -- Time Elapsed on the scoreboard
+    scoreClassColors = true, -- scoreboard names in class colours
+    scoreOwnRow = true, -- your own scoreboard row in gold
+    scoreClassCounts = true, -- how many of each class, in the scoreboard's title bar
     queueAlert = true, -- countdown to enter when a battleground queue pops
     queueSound = false, -- ding on a queue pop, heard with sound effects muted
     enemyNames = true, -- names on the enemy frames

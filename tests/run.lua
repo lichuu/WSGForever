@@ -583,7 +583,7 @@ scenario("the Time Elapsed tab borrows the looks of the scoreboard's own tabs, o
         b.Tab3 = tab
         return b
     end
-    local function body(b) return b.children[#b.children].children[1] end
+    local function body(b) return _G["WSGForever" .. b.name .. "Time"] end
     local function atlases(b)
         local found = {}
         for _, r in ipairs(body(b).regions) do
@@ -646,6 +646,77 @@ scenario("the scoreboard's team tabs don't empty the enemy list or cut a team fr
     PVPMatchScoreboard = nil
     sim.printed = {}
     sim.instanceType, sim.winner, sim.scores = "pvp", nil, {}
+end)
+
+scenario("the scoreboard shows names in class colours, your row in gold and both teams' class counts", function()
+    -- The game's own row code, which paints everything by team each time.
+    local function region() return { SetVertexColor = function(self, ...) self.color = { ... } end } end
+    PVPCellNameMixin = { Populate = function(cell) cell.text:SetVertexColor("team") end }
+    PVPRowMixin = { Populate = function(row) for _, t in pairs(row.Backgrounds) do t:SetVertexColor("team") end end }
+    PVPMatchScoreboard = CreateFrame("Frame", "PVPMatchScoreboard")
+    CLASS_ICON_TCOORDS.PRIEST, CLASS_ICON_TCOORDS.WARRIOR = { 0, 1, 0, 1 }, { 0, 1, 0, 1 }
+    newMatch()
+    sim.fire("ADDON_LOADED", "Blizzard_PVPMatch")
+    sim.fire("ADDON_LOADED", "Another_AddOn") -- must not hook twice or add a second set
+    -- As in a running match: the numbers and the GUID are hidden, who and what class is not.
+    local function row(name, classToken, faction)
+        return { name = name, classToken = classToken, faction = faction, guid = sim.SECRET,
+            killingBlows = sim.SECRET, deaths = sim.SECRET, damageDone = sim.SECRET, healingDone = sim.SECRET }
+    end
+    local function draw(data)
+        local cell, line = { text = region() }, { Backgrounds = { region(), region(), region() } }
+        PVPCellNameMixin.Populate(cell, data, 1)
+        PVPRowMixin.Populate(line, data, 1)
+        return cell.text.color, line.Backgrounds[1].color, line.Backgrounds[3].color
+    end
+    local me, ally = row("Test-Player", "WARRIOR", 0), row("Amy Ally", "PRIEST", 1)
+    local name, left, middle = draw(me)
+    check(name[1] == 0.78 and name[2] == 0.61, "your name should be in your class colour")
+    check(left[2] == 0.82 and middle[2] == 0.82, "your whole row should be gold")
+    name, left = draw(ally)
+    check(name[1] == 1 and name[3] == 1, "an enemy's name should be in their class colour")
+    check(left[1] == "team", "another player's row should be left alone")
+    check(draw(row("Odd One", sim.SECRET, 1))[1] == "team", "a hidden class should leave the name as it was")
+    GK.db.scoreClassColors, GK.db.scoreOwnRow = false, false
+    name, left = draw(me)
+    check(name[1] == "team" and left[1] == "team", "turned off, the game's own colours should stay")
+    GK.db.scoreClassColors, GK.db.scoreOwnRow = true, true
+
+    local function counts(side)
+        local f, out = _G["WSGForeverPVPMatchScoreboard" .. side], {}
+        if not f:IsVisible() then return "hidden" end
+        for _, slot in ipairs(f.slots) do if slot.text:IsShown() then out[#out + 1] = slot.text:GetText() end end
+        return table.concat(out, " ")
+    end
+    check(counts("Alliance") == "hidden" and counts("Horde") == "hidden", "counts before anyone is listed")
+    sim.scores = { me, ally, row("Bob Ally", "PRIEST", 1), row("Zed Ally", "WARRIOR", 1) }
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    check(counts("Alliance") == "1 2", "expected 1 warrior and 2 priests, got " .. counts("Alliance"))
+    check(counts("Horde") == "1", "expected 1 warrior, got " .. counts("Horde"))
+    -- On the Horde tab the Alliance is not listed: its counts stay, the Horde's still change.
+    SetBattlefieldScoreFaction(0)
+    sim.scores[#sim.scores + 1] = row("New Horde", "PRIEST", 0)
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    check(counts("Alliance") == "1 2" and counts("Horde") == "1 1", "counts wrong on one team's tab: " .. counts("Alliance") .. " / " .. counts("Horde"))
+    SetBattlefieldScoreFaction(-1)
+    -- A class that left the match goes.
+    sim.scores = { me, ally }
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    check(counts("Alliance") == "1" and counts("Horde") == "1", "someone who left is still counted")
+    GK.db.scoreClassCounts = false
+    GK.Refresh()
+    check(counts("Alliance") == "hidden", "counts stayed after being turned off")
+    GK.db.scoreClassCounts = true
+    GK.Refresh()
+    check(counts("Alliance") == "1", "counts did not come back")
+    -- The next match starts from nothing.
+    sim.scores = {}
+    newMatch()
+    check(counts("Alliance") == "hidden", "last match's counts carried over")
+    PVPMatchScoreboard:Hide()
+    PVPMatchScoreboard, PVPCellNameMixin, PVPRowMixin = nil, nil, nil
+    CLASS_ICON_TCOORDS.PRIEST, CLASS_ICON_TCOORDS.WARRIOR = nil, nil
+    sim.printed = {}
 end)
 
 scenario("hovering a match shows its final scoreboard", function()

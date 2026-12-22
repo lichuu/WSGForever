@@ -60,7 +60,7 @@ function methods:IsVisible()
     end
     return true
 end
-function methods:SetText(t) self.text = t end
+function methods:SetText(t) self.text = type(t) == "number" and tostring(t) or t end
 function methods:SetFormattedText(fmt, ...) self.text = string.format(fmt, ...) end
 function methods:GetText() return self.text end
 function methods:SetAttribute(k, v) self.attributes[k] = v end
