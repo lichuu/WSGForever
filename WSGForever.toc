@@ -20,7 +20,9 @@ BlizzCarriers.lua
 RaidFlag.lua
 BattleMap.lua
 History.lua
+#@debug@
 CombatLog.lua
+#@end-debug@
 Peers.lua
 CalloutEditor.lua
 Options.lua

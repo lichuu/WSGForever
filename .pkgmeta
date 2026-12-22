@@ -9,4 +9,5 @@ ignore:
   - icon.tga
   - tests
   - tools
+  - CombatLog.lua
   - CHANGELOG.md

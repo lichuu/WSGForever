@@ -2,6 +2,7 @@ local _, GK = ...
 
 -- Records battlegrounds to the game's combat log file (Logs/WoWCombatLog-*.txt),
 -- the same as typing /combatlog on the way in and again on the way out.
+-- Development copy only: the packager leaves this file and its setting out.
 
 local Log = {}
 GK.RegisterModule("CombatLog", Log)

@@ -1,7 +1,6 @@
 # WSGForever
 
 ## Unreleased
-- A Save combat log setting (Settings, under Battleground) that turns the game's combat log on when you enter a battleground and off when you leave. It is off until you turn it on.
 - The target and ping keys for the enemy flag carrier, and clicking the enemy carrier's name, now find the carrier at the moment you press. Before, a pickup while you were in combat could leave them aimed at your own carrier, or at nobody, until the fight ended.
 - The enemy carrier's name, health and low warning no longer jump to your own carrier for a moment when the game reports a fresh pickup on the wrong side.
 

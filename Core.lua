@@ -26,7 +26,9 @@ local defaults = {
     enemyScale = 1,
     battleMap = true, -- class-coloured, larger teammate dots on the battlefield map
     history = true, -- keep a record of finished battlegrounds
+    --@debug@
     combatLog = false, -- write battlegrounds to the game's combat log file
+    --@end-debug@
     matchTimer = true, -- Time Elapsed on the scoreboard
     queueAlert = true, -- countdown to enter when a battleground queue pops
     queueSound = false, -- ding on a queue pop, heard with sound effects muted
@@ -461,7 +463,9 @@ local toggleList = {
     { "assist", "autoAssist", "give everyone assist when you lead" },
     { "bgmap", "battleMap", "battlefield map: teammates as larger class-coloured dots" },
     { "record", "history", "record each finished battleground in the match history" },
+    --@debug@
     { "combatlog", "combatLog", "write battlegrounds to the game's combat log file" },
+    --@end-debug@
     { "names", "enemyNames", "names on the enemy frames" },
     { "timer", "matchTimer", "Time Elapsed on the scoreboard" },
     { "queue", "queueAlert", "countdown to enter when a battleground queue pops" },
