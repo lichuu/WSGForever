@@ -1,5 +1,11 @@
 # WSGForever
 
+## 1.4.0
+- Names on the scoreboard and the results window are in class colours.
+- Your own row is highlighted in gold.
+- The top of the scoreboard shows how many of each class both teams have: Alliance on the left, Horde on the right.
+- Each has its own switch in a new Scoreboard section of the Settings tab. The switch for the match time is there now too.
+
 ## 1.3.0
 - Three new settings to turn off parts you don't want: the flag spawn countdown, the team name and count above the enemy frames, and the target counts beside each enemy. All are on until you turn them off.
 - A tidier Settings tab: four sections down the side, a switch for each setting, and moving, preview and reset always at the bottom. The window is shorter too.
