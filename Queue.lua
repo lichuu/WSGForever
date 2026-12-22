@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- When a battleground queue pops: a line showing how long is left to enter,
@@ -5,6 +6,7 @@ local _, GK = ...
 -- A ding on the pop is optional (off by default), played on the master
 -- channel so muted sound effects don't hide it.
 
+---@class WSGForever.Queue : WSGForever.Module
 local Queue = {}
 GK.RegisterModule("Queue", Queue)
 
@@ -87,7 +89,7 @@ local function Update()
 end
 
 function Queue:Init()
-    frame = CreateFrame("Frame", "WSGForeverQueue", UIParent)
+    frame = CreateFrame("Frame", "WSGForeverQueue", UIParent) --[[@as WSGForever.Mover]]
     frame:SetSize(320, SLOTS * 24)
     frame:SetFrameStrata("DIALOG")
     for i = 1, SLOTS do

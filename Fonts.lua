@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- The font the addon's own text is drawn in: the player's pick, else the

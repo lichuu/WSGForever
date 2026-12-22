@@ -1,12 +1,15 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- Moves Blizzard's flag carrier frames (ArenaEnemyMatchFrame1/2, which you can
 -- click to target the carrier) up by the flags at the top of the screen.
 -- They're protected frames, so they can only be moved out of combat.
 
+---@class WSGForever.BlizzCarriers : WSGForever.Module
 local Carriers = {}
 GK.RegisterModule("BlizzCarriers", Carriers)
 
+---@type WSGForever.Mover
 local anchor
 local moving = false
 
@@ -136,7 +139,7 @@ local function Hook()
 end
 
 function Carriers:Init()
-    anchor = CreateFrame("Frame", "WSGForeverCarrierAnchor", UIParent)
+    anchor = CreateFrame("Frame", "WSGForeverCarrierAnchor", UIParent) --[[@as WSGForever.Mover]]
     anchor:SetSize(150, 60)
     anchor.gkDefaultScale = 0.8
     anchor.gkOnScale = function() if not InCombatLockdown() then Place() end end

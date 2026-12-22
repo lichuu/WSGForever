@@ -1,9 +1,11 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- Who else in your group runs WSGForever, and whether a newer version is
 -- out. Each copy tells the group its version with a hidden addon message.
 -- If the game blocks those messages, this simply stays empty.
 
+---@class WSGForever.Peers : WSGForever.Module
 local Peers = {}
 GK.RegisterModule("Peers", Peers)
 

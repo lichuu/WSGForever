@@ -1,7 +1,9 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- Port of "Battleground Auto Assist All": if you lead the BG raid, give everyone assist.
 
+---@class WSGForever.AutoAssist : WSGForever.Module
 local Assist = {}
 GK.RegisterModule("AutoAssist", Assist)
 

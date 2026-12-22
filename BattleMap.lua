@@ -1,9 +1,11 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- The battlefield map (the small zone map, Shift-M): teammates drawn as
 -- larger dots in their class colours, and a map size you can set with
 -- /fc scale map. The game draws the dots itself; this only restyles them.
 
+---@class WSGForever.BattleMap : WSGForever.Module
 local Map = {}
 GK.RegisterModule("BattleMap", Map)
 

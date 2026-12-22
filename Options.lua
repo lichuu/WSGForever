@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- A minimap button and the addon's window, which has three tabs: settings,
@@ -5,6 +6,7 @@ local _, GK = ...
 -- shows under Options > AddOns.
 -- Most of it is also a /fc command; both change the same saved settings.
 
+---@class WSGForever.Options : WSGForever.Module
 local Options = {}
 GK.RegisterModule("Options", Options)
 
@@ -222,7 +224,7 @@ local function MakeDropdown(parent, width, items, current, pick)
         Options:Sync()
     end
     for i = 1, VISIBLE do
-        local row = CreateFrame("Button", nil, list)
+        local row = CreateFrame("Button", nil, list) --[[@as WSGForever.PickLine]]
         row:SetSize(width - 2, H)
         row:SetPoint("TOPLEFT", 1, -1 - (i - 1) * H)
         row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

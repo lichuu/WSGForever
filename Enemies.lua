@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- A light BattleGroundEnemies: one row per enemy from the scoreboard.
@@ -170,6 +171,7 @@ local DEAD_MAX = 35 -- an enemy counted dead is assumed back up after this many 
 local CLASS_POWER = { WARRIOR = "RAGE", ROGUE = "ENERGY" }
 local FLAG_ICON = 132486
 
+---@class WSGForever.Enemies : WSGForever.Module
 local Enemies = {}
 GK.RegisterModule("Enemies", Enemies)
 

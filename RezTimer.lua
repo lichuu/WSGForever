@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- Port of the "BG Rez Timer" WeakAura: when several teammates come back to
@@ -10,6 +11,7 @@ local START_OFFSET = {
     ["The battle for Alterac Valley has begun!"] = 0,
 }
 
+---@class WSGForever.RezTimer : WSGForever.Module
 local Rez = {}
 GK.RegisterModule("RezTimer", Rez)
 

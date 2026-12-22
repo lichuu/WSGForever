@@ -10,4 +10,5 @@ ignore:
   - tests
   - tools
   - CombatLog.lua
+  - types.lua
   - CHANGELOG.md

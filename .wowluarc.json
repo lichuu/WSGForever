@@ -1,0 +1,5 @@
+{
+  "$schema": "https://raw.githubusercontent.com/TradeSkillMaster/wowlua-ls/v1.0.0/editors/vscode/wowluarc.schema.json",
+  "flavors": ["forever"],
+  "ignore": ["tests/", "tools/"]
+}

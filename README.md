@@ -89,8 +89,10 @@ Everything is in the settings window; these are the chat commands that remain.
 ## Tests
 `lua5.1 tests/run.lua .` loads the addon into a small stand-in for the game and replays flag scenarios (drops, hand-offs, captures, returns) plus every command. It checks what the addon decides to show, not how it looks.
 
+[wowlua-ls](https://github.com/TradeSkillMaster/wowlua-ls) checks the code itself, knowing Forever's API: `wowlua_ls check .` finds misspelled functions and settings, calls Forever does not have, and hidden values used where the game would raise an error. It has to come back with no warnings. Data shared between files is described in `types.lua`, which the game never loads, and the settings where they are listed in `Core.lua`.
+
 ## Releasing
-Work happens on a branch. Pushing it runs the tests; `main` only accepts commits the tests have passed on, so it is always releasable. A release is an annotated tag on `main`:
+Work happens on a branch. Pushing it runs the tests and the check; `main` only accepts commits the tests have passed on, so it is always releasable. A release is an annotated tag on `main`:
 
 1. Merge the branch into `main` (fast-forward) and push.
 2. Move the notes under "Unreleased" in `CHANGELOG.md` to a new version heading, run `lua5.1 tests/release_notes.lua` (it writes that version's notes to `RELEASE_NOTES.md`, which is what the release page shows; the tests fail if it is stale), and push both to `main` the same way.

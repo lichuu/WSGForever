@@ -1,8 +1,10 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- Port of the "RF: WSG Flag Carrier" WeakAura: puts a flag icon on the
 -- Blizzard raid frame of whoever on our team has the enemy flag.
 
+---@class WSGForever.RaidFlag : WSGForever.Module
 local RaidFlag = {}
 GK.RegisterModule("RaidFlag", RaidFlag)
 

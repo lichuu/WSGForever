@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- The Callouts tab of the settings window: choose which callouts are on each

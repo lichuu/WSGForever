@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- Match history: one record per finished battleground (result, score, your
@@ -5,13 +6,13 @@ local _, GK = ...
 -- It shows as a tab in the settings window (/fc history). Every value read from the game is checked
 -- first, because Forever hides some of them from addons.
 
+---@class WSGForever.History : WSGForever.Module
 local History = {}
 GK.RegisterModule("History", History)
 
 local MAX_RECORDS = 300
 local ROWS = 14
 local ROW_H = 20
-local FLAT = "Interface\\Buttons\\WHITE8X8"
 
 -- Column layout: { title, width, how to align }.
 local COLUMNS = {
@@ -37,6 +38,7 @@ end
 local function ScoreLine(i)
     local info = C_PvP and C_PvP.GetScoreInfo and C_PvP.GetScoreInfo(i)
     if not info then return nil end
+    ---@type WSGForever.MatchNumbers
     local row = { kills = Num(info.killingBlows), hk = Num(info.honorableKills), deaths = Num(info.deaths),
         honor = Num(info.honorGained), damage = Num(info.damageDone), healing = Num(info.healingDone) }
     -- Battleground-specific columns: in Warsong Gulch, captures then returns.
@@ -285,7 +287,7 @@ function History:BuildView(parent, x, y)
     -- Hovering a match shows who was on each team.
     v.hovers = {}
     for r = 1, ROWS do
-        local h = CreateFrame("Button", nil, parent)
+        local h = CreateFrame("Button", nil, parent) --[[@as WSGForever.HistoryLine]]
         h:SetSize(width, ROW_H)
         h:SetPoint("TOPLEFT", x, top - r * ROW_H + 2)
         local hot = h:CreateTexture(nil, "HIGHLIGHT")

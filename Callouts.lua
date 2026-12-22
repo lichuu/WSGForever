@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 local ALLY_ICON, HORDE_ICON, MID_ICON, FLAG_ICON = 132486, 132485, 136212, 133217
@@ -11,6 +12,7 @@ local SPOTS = {
     { "2ND", "2nd Lvl" },
 }
 
+---@type WSGForever.CalloutSpec[][]
 local rows = { {}, {}, {} }
 for _, s in ipairs(SPOTS) do
     rows[1][#rows[1] + 1] = { label = BLUE .. s[1], icon = ALLY_ICON, msg = "EFC Is Alliance " .. s[2], bind = "Callout: Alliance " .. s[2] }
@@ -42,6 +44,7 @@ local AB_CALLS = {
     { "SAFE", "|cff5fff6f", "%s SAFE", "Safe" },
     { "HELP", CYAN, "HELP at %s", "Help" },
 }
+---@type WSGForever.CalloutSpec[][]
 local abRows = {}
 for r, call in ipairs(AB_CALLS) do
     abRows[r] = {}
@@ -79,6 +82,7 @@ end
 -- Bindings menu is: each has a name and a binding whether it is used or not.
 local CUSTOM_MAX = 10
 local CUSTOM_ICON = ICONS .. "Ability_Warrior_BattleShout"
+---@return WSGForever.CalloutSpec[]
 local function CustomSpecs(prefix, bind)
     local list = {}
     for i = 1, CUSTOM_MAX do
@@ -95,6 +99,7 @@ local customSpecs = {
 -- One more button, off the bars until you put it on from the Callouts tab
 -- (or with /fc ad): a line about the addon for your team. It is a callout like the rest, so a click sends it
 -- at any point in a match, and it has a key binding of its own.
+---@return WSGForever.CalloutSpec
 local function AdSpec(name)
     return { name = name, label = GOLD .. "AD", icon = 134420, dim = true, msg = GK.AD }
 end
@@ -102,9 +107,11 @@ _G["BINDING_NAME_CLICK WSGForeverAdButton:LeftButton"] = "Tell your team about W
 
 local SIZE, GAP = 34, 2
 
+---@class WSGForever.Callouts : WSGForever.Module
 local Callouts = {}
 GK.RegisterModule("Callouts", Callouts)
 
+---@type WSGForever.CalloutButton[]
 local buttons = {}
 
 -- Forever blocks addons from sending chat directly, so each button is a
@@ -126,8 +133,11 @@ local function UpdateMacros()
     end
 end
 
+---@param parent Frame
+---@param spec WSGForever.CalloutSpec
+---@return WSGForever.CalloutButton
 local function MakeButton(parent, spec)
-    local b = CreateFrame("Button", spec.name, parent, "SecureActionButtonTemplate")
+    local b = CreateFrame("Button", spec.name, parent, "SecureActionButtonTemplate") --[[@as WSGForever.CalloutButton]]
     b:SetSize(SIZE, SIZE)
     b:RegisterForClicks("AnyUp", "AnyDown")
     b:SetAttribute("type", "macro")
@@ -170,6 +180,8 @@ GK.CALLOUT_GRID_ROWS, GK.CALLOUT_GRID_COLS = GRID_ROWS, GRID_COLS
 
 -- Whether a button is on its bar: a built-in callout unless it was taken
 -- off, one of your own once it has a line to send, the ad when turned on.
+---@param f WSGForever.CalloutBar
+---@param b WSGForever.CalloutButton
 local function IsOn(f, b)
     if b == f.ad then return GK.db.adButton and true or false end
     if b.custom then
@@ -183,6 +195,8 @@ end
 -- are left out and the rest of their row closes up, a row with nothing left
 -- goes, your own follow in rows at the bottom, and short rows are centred
 -- under the full ones (so a column here can be a half).
+---@param f WSGForever.CalloutBar
+---@return table<string, WSGForever.Cell>
 local function AutoCells(f)
     local lines, cols = {}, 0
     for _, row in ipairs(f.rows) do
@@ -244,6 +258,9 @@ end
 
 -- A bar arranged by hand: each callout stays on the square it was put on,
 -- gaps and all. One that leaves the bar gives its square up.
+---@param f WSGForever.CalloutBar
+---@param grid table<string, WSGForever.Cell>
+---@return table<string, WSGForever.Cell>
 local function ArrangedCells(f, grid)
     local taken, loose = {}, {}
     for _, b in ipairs(f.all) do
@@ -269,6 +286,8 @@ end
 
 -- The board as the Callouts tab draws it: whole squares, with a bar that
 -- lays itself out centred on it.
+---@param f WSGForever.CalloutBar
+---@return table<string, WSGForever.Cell>
 local function BoardCells(f)
     local grid = GK.db.calloutGrid[f.barKey]
     if grid then return ArrangedCells(f, grid) end
@@ -282,6 +301,7 @@ end
 -- Puts the buttons where their squares say and sizes the bar to fit them.
 -- Bars cannot change in combat. A callout that is off the bar still answers
 -- its key binding.
+---@param f WSGForever.CalloutBar
 local function Layout(f)
     if InCombatLockdown() then return false end
     local custom = GK.db.customCallouts[f.barKey]
@@ -313,9 +333,16 @@ local function Layout(f)
 end
 
 -- One bar of callout buttons, movable under its own name.
+---@type table<WSGForever.BarKey, WSGForever.CalloutBar>
 local bars = {}
+---@param name string
+---@param set WSGForever.CalloutSpec[][]
+---@param key string
+---@param default WSGForever.Position
+---@param barKey WSGForever.BarKey
+---@return WSGForever.CalloutBar
 local function MakeBar(name, set, key, default, barKey)
-    local f = CreateFrame("Frame", name, UIParent)
+    local f = CreateFrame("Frame", name, UIParent) --[[@as WSGForever.CalloutBar]]
     f:SetFrameStrata("LOW")
     f.barKey, f.rows, f.custom = barKey, {}, {}
     for r, row in ipairs(set) do
@@ -410,16 +437,23 @@ end
 -- The bars as the settings window needs them: "wsg" and "ab", each with its
 -- rows of built-in buttons (f.rows), its ten custom slots (f.custom), the ad
 -- button (f.ad) and all of those in one list (f.all).
+---@param barKey WSGForever.BarKey
 function GK.CalloutBar(barKey) return bars[barKey] end
 
 -- The square each callout on a bar is on, by button name.
+---@param barKey WSGForever.BarKey
 function GK.CalloutCells(barKey) return BoardCells(bars[barKey]) end
+---@param barKey WSGForever.BarKey
 function GK.CalloutsArranged(barKey) return GK.db.calloutGrid[barKey] ~= nil end
 
 -- Dragging on the Callouts tab: puts a callout on a square of its bar's
 -- board, changing places with whatever is on it. From the first drag the bar
 -- stops laying itself out and stays as arranged. A callout dragged on from
 -- off the bar is put back on it.
+---@param barKey WSGForever.BarKey
+---@param name string
+---@param row number
+---@param col number
 function GK.MoveCallout(barKey, name, row, col)
     local f, b = bars[barKey], _G[name]
     if not (b and b:GetParent() == f) then return end
@@ -441,12 +475,16 @@ GK.CALLOUT_LABEL_MAX, GK.CALLOUT_MSG_MAX = 4, 200
 
 -- What is saved in a custom slot: label and message, both "" when empty,
 -- and its icon (the stock one until another is picked).
+---@param barKey WSGForever.BarKey
+---@param i number
 function GK.CustomCallout(barKey, i)
     local c = GK.db.customCallouts[barKey][i]
     return c and c.label or "", c and c.msg or "", c and c.icon or CUSTOM_ICON
 end
 -- A slot with a message is a button on the bar. A label or an icon on its
 -- own is kept (the rest may be on its way) but shows nothing.
+---@param barKey WSGForever.BarKey
+---@param i number
 function GK.SetCustomCallout(barKey, i, label, msg)
     label, msg = Clean(label, GK.CALLOUT_LABEL_MAX), Clean(msg, GK.CALLOUT_MSG_MAX)
     local slots = GK.db.customCallouts[barKey]
@@ -456,6 +494,8 @@ function GK.SetCustomCallout(barKey, i, label, msg)
 end
 -- An icon as the game names it: a file number, or a path. A bare name from
 -- the game's icon list gets the icons folder put in front of it.
+---@param barKey WSGForever.BarKey
+---@param i number
 function GK.SetCustomCalloutIcon(barKey, i, icon)
     if type(icon) == "string" then
         icon = Clean(icon, 120)
@@ -469,6 +509,8 @@ function GK.SetCustomCalloutIcon(barKey, i, icon)
     slots[i] = (c.label ~= "" or c.msg ~= "" or icon) and c or nil
     Apply()
 end
+---@param barKey WSGForever.BarKey
+---@param i number
 function GK.DeleteCustomCallout(barKey, i)
     GK.db.customCallouts[barKey][i] = nil
     Apply()
@@ -477,6 +519,7 @@ end
 -- Every built-in callout back on the bar, and the bar laying itself out
 -- again. Your own are never deleted in bulk: each has its own button on the
 -- Callouts tab.
+---@param barKey WSGForever.BarKey
 function GK.RestoreCallouts(barKey)
     for _, row in ipairs(bars[barKey].rows) do
         for _, b in ipairs(row) do GK.db.calloutsOff[b:GetName()] = nil end

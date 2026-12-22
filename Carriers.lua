@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- Flag carriers in WSG:
@@ -11,10 +12,12 @@ local DROP_RETURN = 12 -- seconds before a dropped flag returns to base
 local FLAG_RESPAWN = 12 -- seconds until the flags spawn again after a capture
 local LOW_HP = 0.5     -- "EFC LOW" banner below this
 
+---@class WSGForever.Carriers : WSGForever.Module
 local FC = {}
 GK.RegisterModule("Carriers", FC)
 
 -- Keyed by which flag is carried: "Alliance" = the Alliance flag (held by a Horde player).
+---@type table<WSGForever.Flag, WSGForever.FlagState>
 local state = {
     Alliance = { holder = nil, droppedAt = nil },
     Horde = { holder = nil, droppedAt = nil },
@@ -24,10 +27,12 @@ local classByName = {}
 -- total capture count last read from the top of the screen.
 local spawnAt, capturedAt, lastCaps
 
+---@return WSGForever.Flag
 local function OurFlag()
     return UnitFactionGroup("player")
 end
 
+---@return WSGForever.Flag
 local function TheirFlag()
     return OurFlag() == "Horde" and "Alliance" or "Horde"
 end
@@ -186,6 +191,7 @@ local function FindWidgets()
     local container = _G.UIWidgetTopCenterContainerFrame
     if not container then return found end
     for _, child in ipairs({ container:GetChildren() }) do
+        ---@cast child WSGForever.FlagWidget
         local tip = GK.Plain(child.tooltip)
         if child:IsShown() and type(tip) == "string" then
             if tip:find("Horde flag") then found.Alliance = child
@@ -244,6 +250,9 @@ end
 -- battlegrounds the flag messages can reach addons hidden, so the slots are
 -- the reliable source. Returns true if a carrier changed.
 -- slotLost: a carrier slot emptied since the last look.
+---@param flag WSGForever.Flag
+---@param now number
+---@param slotLost boolean
 local function SyncFromSlots(flag, now, slotLost)
     local s = state[flag]
     local unit, unsure = CarrierUnit(flag == OurFlag())
@@ -512,6 +521,7 @@ local function MakeLowBanner()
     lowBanner = f
 end
 
+---@param unit? string
 local function UpdateLowBanner(unit)
     if not lowBanner then return end
     if GK.ShouldShowAll() and not GK.InWSG() then
@@ -523,7 +533,7 @@ local function UpdateLowBanner(unit)
         return
     end
     local ok = pcall(function()
-        local v = UnitHealthPercent(unit, true, lowCurve)
+        local v = UnitHealthPercent(unit, true, lowCurve) --[[@as number]]
         if v then lowBanner:SetValue(v) end
     end)
     if not ok then lowBanner:SetValue(0) end

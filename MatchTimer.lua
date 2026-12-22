@@ -1,8 +1,10 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- How long the current battleground has been running, counted from the
 -- gates opening, as a "Time Elapsed" line on the game's scoreboard.
 
+---@class WSGForever.MatchTimer : WSGForever.Module
 local Timer = {}
 GK.RegisterModule("MatchTimer", Timer)
 
@@ -263,7 +265,7 @@ local function AttachToBoards()
                 Write()
                 -- Level with the real tabs, once they have been laid out.
                 local ok, drop, tall, scale = pcall(TabPlacement, board, tab)
-                if ok and drop and placedAt ~= drop then
+                if ok and drop and tall and scale and placedAt ~= drop then
                     placedAt = drop
                     body:SetScale(scale)
                     body:ClearAllPoints()

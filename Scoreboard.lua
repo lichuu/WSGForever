@@ -1,3 +1,4 @@
+---@type string, WSGForever
 local _, GK = ...
 
 -- Additions to the game's scoreboard and results window: names in class
@@ -5,6 +6,7 @@ local _, GK = ...
 -- During a match the game hides the numbers on the board from addons, but
 -- not a player's name, team or class, and that is all this reads.
 
+---@class WSGForever.Scoreboard : WSGForever.Module
 local Scoreboard = {}
 GK.RegisterModule("Scoreboard", Scoreboard)
 

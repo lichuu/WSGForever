@@ -1,9 +1,31 @@
-local ADDON, GK = ...
+local ADDON = ...
+-- The table every file shares as GK. The checker (see Tests in the README)
+-- finds its functions where they are written.
+---@class WSGForever
+---@field db WSGForever.Settings not there until ADDON_LOADED
+---@field modules WSGForever.Modules
+local GK = select(2, ...)
 _G.WSGForever = GK
 
-GK.modules = {}
+GK.modules = {} --[[@as WSGForever.Modules]]
 GK.testMode = false
 
+-- The settings and what each starts as. This is also the type of GK.db, along
+-- with what is only saved once there is something to save.
+---@class WSGForever.Settings
+---@field positions table<string, WSGForever.Position> by a frame's name on screen
+---@field scales table<string, number>
+---@field calloutsOff table<string, boolean>
+---@field customCallouts table<WSGForever.BarKey, table<number, WSGForever.CustomCallout>>
+---@field calloutGrid table<WSGForever.BarKey, table<string, WSGForever.Cell>>
+---@field font? string
+---@field enemyFont? string
+---@field enemyTexture? string
+---@field matches? WSGForever.Match[] newest first; History starts it
+---@field matchStart? { at: number, map: string } when the gates opened
+---@field gateWait? table<string, number> by map: how long the gates stay shut
+---@field dropLog? string[]
+---@field combatLogStarted? boolean
 local defaults = {
     locked = true,
     positions = {},
@@ -52,6 +74,9 @@ local defaults = {
 -- Forever runs the Midnight API, where some values (enemy health, some names)
 -- come back as "secret" values that error on math or comparison.
 local issecret = _G.issecretvalue
+---@secret-guard v is-secret
+---@param v any
+---@return boolean
 function GK.IsSecret(v)
     return issecret and issecret(v) or false
 end
@@ -166,6 +191,7 @@ function GK.ShowAllScores()
 end
 
 -- Scoreboard rows: { name, classToken, faction, deaths } (faction: 0 = Horde, 1 = Alliance).
+---@return WSGForever.ScoreRow[]
 function GK.ScoreRows()
     local rows = {}
     local n = GetNumBattlefieldScores and GetNumBattlefieldScores() or 0
@@ -186,6 +212,7 @@ function GK.ScoreRows()
     return rows
 end
 
+---@return WSGForever.Side
 function GK.PlayerFactionIndex()
     return UnitFactionGroup("player") == "Horde" and 0 or 1
 end
@@ -222,6 +249,7 @@ function GK.ShortName(name)
 end
 
 -- Builds name -> unit token map for every unit we can currently see.
+---@return table<string, string>
 function GK.VisibleUnits()
     local map = {}
     for _, unit in ipairs(scanUnits) do
@@ -299,15 +327,20 @@ end
 
 -- Movable frames ----------------------------------------------------------
 
+---@type WSGForever.Mover[]
 local movers = {}
 
+---@param frame Frame a WSGForever.Mover from here on
+---@param key string
+---@param defaultPoint WSGForever.Position
 function GK.MakeMovable(frame, key, defaultPoint)
+    ---@cast frame WSGForever.Mover
     frame.gkKey = key
     frame:SetMovable(true)
     frame:SetClampedToScreen(true)
     frame.gkDefault = defaultPoint
 
-    local handle = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    local handle = CreateFrame("Frame", nil, frame, "BackdropTemplate") --[[@as WSGForever.MoverHandle]]
     handle:SetAllPoints()
     handle:SetFrameLevel(frame:GetFrameLevel() + 50)
     handle:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
@@ -353,6 +386,7 @@ end
 
 -- Applies the saved size. A frame can set gkOnScale to also scale
 -- something it carries (like Blizzard's carrier frames).
+---@param frame WSGForever.Mover
 function GK.ApplyScale(frame)
     local scale = GK.db.scales[frame.gkKey] or frame.gkDefaultScale or 1
     frame:SetScale(scale)
@@ -369,6 +403,7 @@ function GK.Scale(key)
     return 1
 end
 
+---@param frame WSGForever.Mover
 function GK.RestorePosition(frame)
     local pos = GK.db.positions[frame.gkKey] or frame.gkDefault
     frame:ClearAllPoints()
@@ -384,6 +419,8 @@ end
 
 -- Modules -----------------------------------------------------------------
 
+---@param name string
+---@param mod WSGForever.Module
 function GK.RegisterModule(name, mod)
     GK.modules[name] = mod
 end
@@ -417,7 +454,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         for k, v in pairs(defaults) do
             if WSGForeverDB[k] == nil then WSGForeverDB[k] = (type(v) == "table") and {} or v end
         end
-        GK.db = WSGForeverDB
+        GK.db = WSGForeverDB --[[@as WSGForever.Settings]]
         -- Older settings kept two sizes separately.
         if GK.db.enemyScale ~= 1 and not GK.db.scales.Enemies then GK.db.scales.Enemies = GK.db.enemyScale end
         if GK.db.calloutScale ~= 1 and not GK.db.scales.Callouts then GK.db.scales.Callouts = GK.db.calloutScale end
