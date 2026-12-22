@@ -54,6 +54,8 @@ Teammates show as larger dots in their class colours.
 When your queue pops, a countdown under the ready window shows how long is left to enter. An optional ding plays even with sound effects muted.
 
 ### Settings
+![The Settings tab, open on the enemy frames](media/gallery/settings.jpg)
+
 A minimap button opens a settings window with every option, a Callouts tab and a tab for match history. The settings are also under Options > AddOns.
 
 ### Key bindings
