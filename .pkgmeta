@@ -6,7 +6,6 @@ manual-changelog:
 
 ignore:
   - media
-  - icon.tga
   - tests
   - tools
   - CombatLog.lua
