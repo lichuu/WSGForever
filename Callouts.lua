@@ -554,6 +554,7 @@ function Callouts:Refresh()
     -- shows both so the Arathi one can be dragged away.
     local wsg, ab = GK.InWSG(), GK.InAB()
     local preview = GK.ShouldShowAll()
-    self.frame:SetShown(GK.db.callouts and (wsg or (preview and not ab)) and true or false)
-    self.abFrame:SetShown(GK.db.callouts and (ab or (not wsg and ((preview and own) or not GK.db.locked))) and true or false)
+    local on = GK.db.callouts and not GK.Hidden()
+    self.frame:SetShown(on and (wsg or (preview and not ab)) and true or false)
+    self.abFrame:SetShown(on and (ab or (not wsg and ((preview and own) or not GK.db.locked))) and true or false)
 end

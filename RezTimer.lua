@@ -189,4 +189,6 @@ end
 function Rez:Refresh()
     if not self.frame then return end
     self.frame:SetShown(GK.db.rezTimer and (Active() or GK.ShouldShowAll()))
+    -- Invisible, not :Hide(): the frame has to keep running to follow the waves.
+    self.frame:SetAlpha(GK.Hidden() and 0 or 1)
 end

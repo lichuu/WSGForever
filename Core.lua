@@ -28,6 +28,7 @@ GK.testMode = false
 ---@field combatLogStarted? boolean
 local defaults = {
     locked = true,
+    hideInBGs = false, -- keep our frames off the screen in battlegrounds
     positions = {},
     scales = {},
     callouts = true,
@@ -443,6 +444,13 @@ function GK.ShouldShowAll()
     return GK.testMode or not GK.db.locked
 end
 
+-- Whether our frames are to stay off the screen in this battleground. Only
+-- what is drawn goes away: flags and rez waves are still followed, so the
+-- timers are right when it is turned back on mid-match.
+function GK.Hidden()
+    return GK.db.hideInBGs and GK.InBattleground() and not GK.ShouldShowAll()
+end
+
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -569,9 +577,23 @@ function GK.Advertise()
     GK.Refresh()
 end
 
+function GK.ToggleHidden()
+    GK.db.hideInBGs = not GK.db.hideInBGs
+    if GK.db.hideInBGs then
+        GK.Print("Hidden in battlegrounds. /fc hide again brings it back.")
+    else
+        GK.Print("Showing in battlegrounds again.")
+    end
+    if InCombatLockdown() then GK.Print("The frames can't change in combat; they will when the fight ends.") end
+    GK.Refresh()
+    local o = GK.modules.Options
+    if o then o:Sync() end
+end
+
 local function Help()
     GK.Print("commands (everything else is in the settings window):")
     print("  /fc                - open the settings window")
+    print("  /fc hide           - hide WSGForever in battlegrounds, or show it again")
     print("  /fc history        - open the match history")
     print("  /fc who            - who in your group has WSGForever, and their version")
     print("  /fc bar            - choose and arrange the callouts on your bars and write your own")
@@ -654,6 +676,8 @@ SlashCmdList.WSGFOREVER = function(input)
     elseif cmd == "bar" or cmd == "bars" then
         local o = GK.modules.Options
         if o then o:Toggle("callouts") end
+    elseif cmd == "hide" then
+        GK.ToggleHidden()
     elseif cmd == "ad" then
         GK.Advertise()
     elseif cmd == "minimap" then

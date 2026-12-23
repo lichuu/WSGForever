@@ -59,7 +59,7 @@ function RaidFlag:Init()
         elapsed = elapsed + dt
         if elapsed < 0.3 then return end
         elapsed = 0
-        if GK.InWSG() then Update() else icon:Hide() end
+        if GK.InWSG() and not GK.Hidden() then Update() else icon:Hide() end
     end))
 end
 

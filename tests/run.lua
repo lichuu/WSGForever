@@ -268,6 +268,44 @@ scenario("ending the preview also locks the frames, so nothing is left on screen
     sim.printed = {}
 end)
 
+scenario("/fc hide takes everything off the screen in battlegrounds, and the timers are right when it comes back", function()
+    local slash = SlashCmdList.WSGFOREVER
+    local frames = { WSGForeverCallouts, WSGForeverEnemies, WSGForeverFlagSpawn, WSGForeverEFCLow }
+    local function all(on, when)
+        for _, f in ipairs(frames) do check(f:IsShown() == on, f:GetName() .. " wrong " .. when) end
+        check(WSGForeverRezTimer:GetAlpha() == (on and 1 or 0), "rez timer wrong " .. when)
+    end
+    all(true, "at the start")
+    slash("hide")
+    all(false, "after /fc hide")
+    -- The flags are still followed.
+    sim.setCarrier(1, friend)
+    sim.run(2)
+    sim.setCarrier(1, nil)
+    say("The Alliance Flag was dropped by Cheat Jump!")
+    sim.run(4)
+    check(not dropped(), "the drop countdown shows while hidden")
+    slash("hide")
+    all(true, "after /fc hide again")
+    sim.run(0.5)
+    check(dropped() and dropped():find("returns in 8") ~= nil, "countdown wrong after coming back: " .. tostring(dropped()))
+    -- In combat it waits for the fight to end.
+    sim.inCombat = true
+    slash("hide")
+    check(WSGForeverCallouts:IsShown(), "frames cannot hide in combat")
+    sim.inCombat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
+    all(false, "once combat ended")
+    -- The preview still shows everything.
+    slash("test")
+    all(true, "in the preview")
+    slash("test")
+    all(false, "after the preview")
+    slash("hide")
+    all(true, "at the end")
+    sim.printed = {}
+end)
+
 -- Match history ----------------------------------------------------------------
 
 local function myRow(extra)

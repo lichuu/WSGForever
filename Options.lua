@@ -51,6 +51,8 @@ local SECTIONS = {
             "The number beside each enemy: how many of your team are targeting them.", "enemies" },
     } },
     { name = "Battleground", icon = "Ability_Warrior_BattleShout", items = {
+        { "hideInBGs", "Hide in battlegrounds", "Keeps WSGForever's frames off your screen.",
+            "Hides the callout bar, carrier health and timers, resurrection timer, enemy frames and raid frame flag icon in battlegrounds. Key bindings still work. Also /fc hide." },
         { "callouts", "Callout bar", "One-click callouts to battleground chat.",
             "One-click location callouts to battleground chat. The Callouts tab chooses which are on the bar and adds your own." },
         { "rezTimer", "Resurrection timer", "Countdown to the next graveyard wave.",

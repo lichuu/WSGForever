@@ -76,6 +76,7 @@ Copy the `WSGForever` folder into `World of Warcraft/_forever_/Interface/AddOns/
 Everything is in the settings window; these are the chat commands that remain.
 
 - `/fc`: open the settings window (also on the minimap button and under Options > AddOns).
+- `/fc hide`: hide WSGForever in battlegrounds, or show it again.
 - `/fc history`: open the match history.
 - `/fc who`: who else in your group has WSGForever, and their version.
 - `/fc bar`: choose which callouts are on your bars and where, and write your own.

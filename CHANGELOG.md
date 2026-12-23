@@ -1,5 +1,8 @@
 # WSGForever
 
+## Unreleased
+- `/fc hide` hides WSGForever's frames in battlegrounds, and `/fc hide` again brings them back. It is also a switch in the Battleground section of the Settings tab. Key bindings still work while it is hidden, and the timers keep counting.
+
 ## 1.4.0
 - Names on the scoreboard and the results window are in class colours.
 - Your own row is highlighted in gold.

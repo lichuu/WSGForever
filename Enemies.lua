@@ -879,7 +879,7 @@ function Enemies:Refresh()
     for _, part in ipairs({ "title", "count", "line" }) do self.frame[part]:SetShown(GK.db.enemyHeader) end
     -- Not in Alterac Valley: a list that holds fifteen of forty enemies
     -- would look complete and not be.
-    local show = GK.db.enemies and not GK.InAV() and (GK.InBattleground() or GK.ShouldShowAll())
+    local show = GK.db.enemies and not GK.Hidden() and not GK.InAV() and (GK.InBattleground() or GK.ShouldShowAll())
     self.frame:SetShown(show)
     if show then
         roster = {}

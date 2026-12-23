@@ -641,6 +641,8 @@ local function OnSystemMessage(msg)
     ApplyMacros()
 end
 
+local tracking = false -- following the flags, whether or not they are drawn
+
 function FC:Init()
     buttons.Alliance = MakeButton("Alliance")
     buttons.Horde = MakeButton("Horde")
@@ -675,7 +677,7 @@ function FC:Init()
         elapsed = elapsed + dt
         if elapsed < 0.2 then return end
         elapsed = 0
-        if not labels.Alliance:IsShown() then return end
+        if not tracking then return end
         local units = GK.VisibleUnits()
         local now = GetTime()
         if spawnAt and now >= spawnAt then spawnAt = nil end
@@ -726,7 +728,9 @@ end
 function FC:Refresh()
     if not buttons.Alliance then return end
     local inWSG = GK.InWSG()
-    local show = GK.db.carriers and (inWSG or GK.testMode)
+    tracking = GK.db.carriers and (inWSG or GK.testMode)
+    local hidden = GK.Hidden()
+    local show = tracking and not hidden
     -- Clear sample names when test mode ends, and everything when leaving WSG.
     if not inWSG or (self.showingTest and not GK.testMode) then Reset() end
     self.showingTest = show and GK.testMode and not inWSG
@@ -742,7 +746,7 @@ function FC:Refresh()
         GK.SetFont(buttons[flag].text, 14 * scale, "OUTLINE")
         buttons[flag]:SetHeight(16 * scale)
     end
-    spawnFrame:SetShown(GK.db.carriers and GK.db.flagSpawn and (inWSG or GK.ShouldShowAll()))
+    spawnFrame:SetShown(GK.db.carriers and GK.db.flagSpawn and not hidden and (inWSG or GK.ShouldShowAll()))
     -- A sample while unlocked or testing so it can be placed.
     if not inWSG then
         spawnFrame.text:SetText(GK.ShouldShowAll() and SPAWN_TEXT:format(FLAG_RESPAWN) or "")
@@ -752,11 +756,11 @@ function FC:Refresh()
     labels.Alliance:SetShown(show)
     labels.Horde:SetShown(show)
     if lowBanner then
-        lowBanner:SetShown(GK.db.efcLowAlert and (inWSG or GK.ShouldShowAll()))
+        lowBanner:SetShown(GK.db.efcLowAlert and not hidden and (inWSG or GK.ShouldShowAll()))
         -- Show it filled while unlocked or testing so it can be placed.
         if GK.ShouldShowAll() and not inWSG then lowBanner:SetValue(1) end
     end
-    if show then
+    if tracking then
         RefreshClasses()
         Anchor()
         ApplyMacros()
