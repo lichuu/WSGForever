@@ -81,7 +81,7 @@ local SECTIONS = {
         { "minimapButton", "Minimap button", "Opens this window.",
             "The minimap button that opens this window. /fc minimap brings it back." },
         { "history", "Record match history", "Every battleground you finish.",
-            "Keeps the result, score and your scoreboard line for every battleground you finish. /fc history shows them." },
+            "Keeps the result, score and your scoreboard line for every battleground you finish, separately for each character. /fc history shows them." },
         --@debug@
         { "combatLog", "Save combat log", "Writes each battleground to a log file.",
             "Turns on the game's combat log when you enter a battleground and off when you leave. The files are in the game's Logs folder." },

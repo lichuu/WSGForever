@@ -127,7 +127,7 @@
 ---@field at number when it ended
 ---@field map string
 ---@field result "win"|"loss"|"draw"
----@field who? string
+---@field who? string the character who played it
 ---@field side? WSGForever.Side
 ---@field score? string yours first, "3-1"
 ---@field seconds? number

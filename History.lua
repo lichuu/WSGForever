@@ -10,7 +10,7 @@ local _, GK = ...
 local History = {}
 GK.RegisterModule("History", History)
 
-local MAX_RECORDS = 300
+local MAX_RECORDS = 300 -- for each character
 local ROWS = 14
 local ROW_H = 20
 
@@ -29,6 +29,37 @@ local offset = 0
 local function Num(v)
     v = GK.Plain(v)
     if type(v) == "number" then return v end
+end
+
+-- All characters share one saved list, and each match carries the name of the
+-- one who played it. One without a name can't be placed, so everybody sees it.
+local function IsMine(m)
+    return m.who == nil or m.who == GK.FullName("player")
+end
+
+-- This character's matches, newest first.
+local function MyMatches()
+    local mine = {}
+    for _, m in ipairs(GK.db.matches) do
+        if IsMine(m) then mine[#mine + 1] = m end
+    end
+    return mine
+end
+
+-- Drops the oldest matches of any character with more than MAX_RECORDS, so
+-- playing one a lot never pushes out another's.
+local function Trim(list)
+    local count, kept = {}, 0
+    for i = 1, #list do
+        local m = list[i]
+        local who = m.who or ""
+        count[who] = (count[who] or 0) + 1
+        list[i] = nil
+        if count[who] <= MAX_RECORDS then
+            kept = kept + 1
+            list[kept] = m
+        end
+    end
 end
 
 -- Recording -----------------------------------------------------------------
@@ -159,7 +190,7 @@ local function Save(winner, duration)
     end
     local list = GK.db.matches
     table.insert(list, 1, record)
-    while #list > MAX_RECORDS do table.remove(list) end
+    Trim(list)
     GK.Print(string.format("Match recorded: %s, %s. /fc history shows them all.", record.map,
         result == "win" and "|cff4fff4fwin|r" or result == "loss" and "|cffff4f4floss|r" or "draw"))
     History:Update()
@@ -219,7 +250,7 @@ function History:ImportNova()
         end
     end
     table.sort(list, function(a, b) return (a.at or 0) > (b.at or 0) end)
-    while #list > MAX_RECORDS do table.remove(list) end
+    Trim(list)
     return added
 end
 
@@ -239,9 +270,8 @@ local function Cells(m)
     }
 end
 
-local function Summary()
-    local list = GK.db.matches
-    if #list == 0 then return "No matches recorded yet. Finish a battleground and it will show up here." end
+local function Summary(list)
+    if #list == 0 then return "No matches recorded on this character yet. Finish a battleground and it will show up here." end
     local wins, losses, honor, kills, deaths = 0, 0, 0, 0, 0
     for _, m in ipairs(list) do
         if m.result == "win" then wins = wins + 1 elseif m.result == "loss" then losses = losses + 1 end
@@ -305,10 +335,14 @@ function History:BuildView(parent, x, y)
     clear:SetSize(110, 22)
     clear:SetPoint("TOPRIGHT", parent, "TOPLEFT", x + width, bottom)
     clear:SetText("Clear history")
+    v.clear = clear
     clear:SetScript("OnClick", function()
         -- Ask twice: this can't be undone.
         if clear.armed then
-            wipe(GK.db.matches)
+            local list = GK.db.matches
+            for i = #list, 1, -1 do
+                if IsMine(list[i]) then table.remove(list, i) end
+            end
             offset = 0
         end
         clear.armed = not clear.armed
@@ -325,7 +359,7 @@ function History:BuildView(parent, x, y)
         import:SetSize(math.max(230, import:GetTextWidth() + 24), 22)
         import:SetScript("OnClick", function()
             local added = History:ImportNova()
-            GK.Print(added and added > 0 and (added .. " matches imported from Nova Instance Tracker.")
+            GK.Print(added and added > 0 and (added .. " matches imported from Nova Instance Tracker, each under the character who played it.")
                 or "Nothing new to import from Nova Instance Tracker.")
             offset = 0
             History:Update()
@@ -334,7 +368,7 @@ function History:BuildView(parent, x, y)
 
     parent:EnableMouseWheel(true)
     parent:SetScript("OnMouseWheel", function(_, delta)
-        local last = math.max(0, #GK.db.matches - ROWS)
+        local last = math.max(0, #MyMatches() - ROWS)
         offset = math.max(0, math.min(last, offset - delta * 3))
         History:Update()
     end)
@@ -344,10 +378,10 @@ function History:BuildView(parent, x, y)
 end
 
 function History:Update()
-    local list = GK.db.matches
+    local list = MyMatches()
     for _, v in ipairs(views) do
         if v.parent:IsVisible() then
-            v.summary:SetText(Summary())
+            v.summary:SetText(Summary(list))
             for r, row in ipairs(v.rows) do
                 local m = list[offset + r]
                 local cells = m and Cells(m)

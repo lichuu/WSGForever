@@ -405,6 +405,39 @@ scenario("the history tab opens, shows the totals, and switches with the setting
     sim.instanceType, sim.winner, sim.scores = "pvp", nil, {}
 end)
 
+scenario("the history, its totals and Clear history are for the character you are on", function()
+    wipe(GK.db.matches)
+    local list = GK.db.matches
+    list[1] = { at = 400, map = "Warsong Gulch", result = "loss", who = "Other-Player", honor = 50 }
+    list[2] = { at = 300, map = "Warsong Gulch", result = "win", who = "Test-Player", honor = 10 }
+    list[3] = { at = 200, map = "Warsong Gulch", result = "loss", who = "Other-Player", honor = 50 }
+    sim.instanceType = "none"
+    SlashCmdList.WSGFOREVER("history")
+    check(sim.showing("1 matches") and sim.showing("1 won") and sim.showing("0 lost") and sim.showing("100%% win rate")
+        and sim.showing("10 honor"), "totals include another character's matches")
+    local views = GK.modules.History.views
+    local v = views[#views]
+    check(v.hovers[1].match == list[2] and not v.hovers[2]:IsShown(), "another character's matches are in the list")
+    -- clearing asks twice, and leaves the other character's matches alone
+    for _ = 1, 2 do v.clear:GetScript("OnClick")(v.clear) end
+    check(#list == 2 and list[1].who == "Other-Player" and list[2].who == "Other-Player", "clearing should only drop your own matches")
+    check(sim.showing("No matches recorded on this character yet") ~= nil, "empty list message missing")
+    SlashCmdList.WSGFOREVER("history")
+    -- the limit is per character: a full list on one keeps the other's older match
+    wipe(list)
+    for i = 1, 300 do list[i] = { at = 1000 - i, map = "Warsong Gulch", result = "win", who = "Test-Player" } end
+    list[301] = { at = 1, map = "Warsong Gulch", result = "win", who = "Other-Player" }
+    newMatch()
+    sim.scores = { myRow() }
+    sim.winner = 1
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    check(#list == 301 and list[1].result == "loss" and list[300].at == 701 and list[301].who == "Other-Player",
+        "the limit should drop your own oldest match, not another character's")
+    wipe(list)
+    sim.printed = {}
+    sim.instanceType, sim.winner, sim.scores = "pvp", nil, {}
+end)
+
 scenario("queue pop: nothing while queued, a countdown when it pops, sound only if turned on", function()
     sim.instanceType, sim.zone = "none", "Orgrimmar"
     sim.fire("PLAYER_ENTERING_WORLD")
