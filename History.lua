@@ -32,18 +32,19 @@ local function Num(v)
 end
 
 -- All characters share one saved list, and each match carries the name of the
--- one who played it. One without a name can't be placed, so everybody sees it.
-local function IsMine(m)
-    return m.who == nil or m.who == GK.FullName("player")
+-- one who played it. The tab lists the character you are on, or everyone with
+-- "All characters" ticked. A match without a name can't be placed: always listed.
+local function IsListed(m)
+    return GK.db.historyAll or m.who == nil or m.who == GK.FullName("player")
 end
 
--- This character's matches, newest first.
-local function MyMatches()
-    local mine = {}
+-- The matches the tab lists, newest first.
+local function Listed()
+    local list = {}
     for _, m in ipairs(GK.db.matches) do
-        if IsMine(m) then mine[#mine + 1] = m end
+        if IsListed(m) then list[#list + 1] = m end
     end
-    return mine
+    return list
 end
 
 -- Drops the oldest matches of any character with more than MAX_RECORDS, so
@@ -271,7 +272,9 @@ local function Cells(m)
 end
 
 local function Summary(list)
-    if #list == 0 then return "No matches recorded on this character yet. Finish a battleground and it will show up here." end
+    if #list == 0 then
+        return "No matches recorded " .. (GK.db.historyAll and "" or "on this character ") .. "yet. Finish a battleground and it will show up here."
+    end
     local wins, losses, honor, kills, deaths = 0, 0, 0, 0, 0
     for _, m in ipairs(list) do
         if m.result == "win" then wins = wins + 1 elseif m.result == "loss" then losses = losses + 1 end
@@ -290,6 +293,15 @@ function History:BuildView(parent, x, y)
 
     v.summary = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     v.summary:SetPoint("TOPLEFT", x, y)
+
+    -- At the right of the totals: every character's matches, or only yours.
+    local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("TOPRIGHT", parent, "TOPLEFT", x + width, y)
+    label:SetText("All characters")
+    v.all = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    v.all:SetSize(22, 22)
+    v.all:SetPoint("RIGHT", label, "LEFT", -2, 0)
+    v.all:SetHitRectInsets(0, -label:GetStringWidth() - 4, 0, 0) -- the label is clickable too
 
     -- Column titles, then the rows.
     local top = y - 24
@@ -341,15 +353,23 @@ function History:BuildView(parent, x, y)
         if clear.armed then
             local list = GK.db.matches
             for i = #list, 1, -1 do
-                if IsMine(list[i]) then table.remove(list, i) end
+                if IsListed(list[i]) then table.remove(list, i) end
             end
             offset = 0
         end
         clear.armed = not clear.armed
-        clear:SetText(clear.armed and "Really clear?" or "Clear history")
+        clear:SetText(not clear.armed and "Clear history" or GK.db.historyAll and "Clear all?" or "Really clear?")
         History:Update()
     end)
-    parent:HookScript("OnHide", function() clear.armed = false clear:SetText("Clear history") end)
+    local function Disarm() clear.armed = false clear:SetText("Clear history") end
+    parent:HookScript("OnHide", Disarm)
+    v.all:SetScript("OnClick", function()
+        GK.db.historyAll = not GK.db.historyAll
+        PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
+        Disarm() -- a yes to clearing one list is not a yes to the other
+        offset = 0
+        History:Update()
+    end)
 
     -- Only offered when Nova Instance Tracker is installed.
     if type(_G.NITdatabase) == "table" then
@@ -368,7 +388,7 @@ function History:BuildView(parent, x, y)
 
     parent:EnableMouseWheel(true)
     parent:SetScript("OnMouseWheel", function(_, delta)
-        local last = math.max(0, #MyMatches() - ROWS)
+        local last = math.max(0, #Listed() - ROWS)
         offset = math.max(0, math.min(last, offset - delta * 3))
         History:Update()
     end)
@@ -378,10 +398,11 @@ function History:BuildView(parent, x, y)
 end
 
 function History:Update()
-    local list = MyMatches()
+    local list = Listed()
     for _, v in ipairs(views) do
         if v.parent:IsVisible() then
             v.summary:SetText(Summary(list))
+            v.all:SetChecked(GK.db.historyAll)
             for r, row in ipairs(v.rows) do
                 local m = list[offset + r]
                 local cells = m and Cells(m)
@@ -407,6 +428,7 @@ function History:ShowTeams(owner, m)
     if not m then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetText((m.map or "Battleground") .. "  " .. date("%d %b %H:%M", m.at), 1, 0.82, 0)
+    if GK.db.historyAll and m.who then GameTooltip:AddLine("Played by " .. m.who, 1, 1, 1) end
     local teams = m.teams
     if type(teams) ~= "table" then
         GameTooltip:AddLine("The scoreboard was not recorded for this match.", 0.6, 0.6, 0.65)

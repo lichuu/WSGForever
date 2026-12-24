@@ -50,6 +50,7 @@ local defaults = {
     enemyScale = 1,
     battleMap = true, -- class-coloured, larger teammate dots on the battlefield map
     history = true, -- keep a record of finished battlegrounds
+    historyAll = false, -- the history tab lists every character's matches
     --@debug@
     combatLog = false, -- write battlegrounds to the game's combat log file
     --@end-debug@

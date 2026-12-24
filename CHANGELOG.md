@@ -1,7 +1,8 @@
 # WSGForever
 
-## Unreleased
-- Match history is now separate for each character: the list, the wins and losses, and the other totals only count the character you are on. Matches you already have are sorted by who played them. "Clear history" only clears the character you are on.
+## 1.5.1
+- Match history is now separate for each character: the list, the wins and losses, and the other totals only count the character you are on. Matches you already have are sorted by who played them. "Clear history" clears the matches in the list.
+- Tick "All characters" on the Match history tab to see every character's matches and totals together. Hover a match to see who played it.
 
 ## 1.5.0
 - `/fc hide` hides WSGForever's frames in battlegrounds, and `/fc hide` again brings them back. It is also a switch in the Battleground section of the Settings tab. Key bindings still work while it is hidden, and the timers keep counting.

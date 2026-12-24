@@ -418,10 +418,27 @@ scenario("the history, its totals and Clear history are for the character you ar
     local views = GK.modules.History.views
     local v = views[#views]
     check(v.hovers[1].match == list[2] and not v.hovers[2]:IsShown(), "another character's matches are in the list")
+    -- "All characters" lists and counts everyone's, and the tooltip says whose
+    check(sim.showing("All characters") ~= nil, "the All characters box is missing")
+    local tick = v.all:GetScript("OnClick")
+    v.clear:GetScript("OnClick")(v.clear)
+    tick(v.all)
+    check(not v.clear.armed, "ticking the box should take back a half-given yes to clearing")
+    check(sim.showing("3 matches") and sim.showing("1 won") and sim.showing("2 lost") and v.hovers[1].match == list[1]
+        and v.hovers[3]:IsShown(), "All characters should list everyone's matches")
+    v.hovers[1]:GetScript("OnEnter")(v.hovers[1])
+    check(table.concat(sim.tip, " / "):find("Played by Other%-Player") ~= nil, "the tooltip should say who played")
+    tick(v.all)
+    check(sim.showing("1 matches") ~= nil and GK.db.historyAll == false, "unticking should go back to your own")
     -- clearing asks twice, and leaves the other character's matches alone
     for _ = 1, 2 do v.clear:GetScript("OnClick")(v.clear) end
     check(#list == 2 and list[1].who == "Other-Player" and list[2].who == "Other-Player", "clearing should only drop your own matches")
     check(sim.showing("No matches recorded on this character yet") ~= nil, "empty list message missing")
+    -- with everyone listed, it clears everyone's
+    tick(v.all)
+    for _ = 1, 2 do v.clear:GetScript("OnClick")(v.clear) end
+    check(#list == 0 and sim.showing("No matches recorded yet") ~= nil, "clearing with All characters ticked should clear them all")
+    tick(v.all)
     SlashCmdList.WSGFOREVER("history")
     -- the limit is per character: a full list on one keeps the other's older match
     wipe(list)
@@ -914,8 +931,9 @@ scenario("every setting has one switch, and each section of the page shows only 
         end
     end
     check(visible == #page.checks, "some switches are in no section")
+    -- Not on this page: adButton is on the Callouts tab, historyAll on the history tab.
     for key, value in pairs(GK.db) do
-        if type(value) == "boolean" and key ~= "locked" and key ~= "adButton" and key ~= "combatLogStarted" then
+        if type(value) == "boolean" and key ~= "locked" and key ~= "adButton" and key ~= "historyAll" and key ~= "combatLogStarted" then
             check(seen[key], "no switch for " .. key)
         end
     end
