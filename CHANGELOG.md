@@ -1,6 +1,6 @@
 # WSGForever
 
-## Unreleased
+## 1.5.0
 - `/fc hide` hides WSGForever's frames in battlegrounds, and `/fc hide` again brings them back. It is also a switch in the Battleground section of the Settings tab. Key bindings still work while it is hidden, and the timers keep counting.
 
 ## 1.4.0

@@ -1,4 +1,1 @@
-- Names on the scoreboard and the results window are in class colours.
-- Your own row is highlighted in gold.
-- The top of the scoreboard shows how many of each class both teams have: Alliance on the left, Horde on the right.
-- Each has its own switch in a new Scoreboard section of the Settings tab. The switch for the match time is there now too.
+- `/fc hide` hides WSGForever's frames in battlegrounds, and `/fc hide` again brings them back. It is also a switch in the Battleground section of the Settings tab. Key bindings still work while it is hidden, and the timers keep counting.
