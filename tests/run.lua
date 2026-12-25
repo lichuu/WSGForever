@@ -43,9 +43,9 @@ end
 local function scenario(name, fn)
     current = name
     count = count + 1
-    -- time() counts whole seconds: start on one, so what an earlier scenario
+    -- time() counts whole seconds: start just past one, so what an earlier scenario
     -- took doesn't move the clocks checked in this one.
-    sim.time = math.ceil(sim.time)
+    sim.time = math.ceil(sim.time) + 0.1
     -- A clean match: nobody carrying, flags at base.
     sim.setCarrier(1, nil)
     sim.setCarrier(2, nil)
