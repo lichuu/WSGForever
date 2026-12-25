@@ -54,7 +54,6 @@
 ---@field gkDefault WSGForever.Position
 ---@field gkHandle WSGForever.MoverHandle
 ---@field gkDefaultScale? number
----@field gkOnScale? fun(scale: number)
 
 ---@class WSGForever.MoverHandle : Frame, BackdropTemplate
 ---@field label FontString

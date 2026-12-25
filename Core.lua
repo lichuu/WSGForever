@@ -34,8 +34,7 @@ local defaults = {
     callouts = true,
     calloutScale = 1,
     carriers = true,
-    fcNames = false, -- Blizzard already shows clickable carrier names
-    moveBlizzCarriers = true, -- move Blizzard's carrier frames by the flags
+    fcNames = true, -- our own clickable carrier names, by the flags
     hideBlizzCarriers = false, -- keep Blizzard's carrier frames off the screen
 
     efcLowAlert = true,
@@ -386,13 +385,11 @@ function GK.MakeMovable(frame, key, defaultPoint)
     GK.RestorePosition(frame)
 end
 
--- Applies the saved size. A frame can set gkOnScale to also scale
--- something it carries (like Blizzard's carrier frames).
+-- Applies the saved size.
 ---@param frame WSGForever.Mover
 function GK.ApplyScale(frame)
     local scale = GK.db.scales[frame.gkKey] or frame.gkDefaultScale or 1
     frame:SetScale(scale)
-    if frame.gkOnScale then frame.gkOnScale(scale) end
 end
 
 -- Saved size for anything, movable or not (carrier text, raid flag icon).
@@ -452,6 +449,21 @@ function GK.Hidden()
     return GK.db.hideInBGs and GK.InBattleground() and not GK.ShouldShowAll()
 end
 
+-- Fills in what the saved settings lack and brings older ones up to date.
+function GK.LoadSettings(db)
+    for k, v in pairs(defaults) do
+        if db[k] == nil then db[k] = (type(v) == "table") and {} or v end
+    end
+    -- Older settings kept two sizes separately.
+    if db.enemyScale ~= 1 and not db.scales.Enemies then db.scales.Enemies = db.enemyScale end
+    if db.calloutScale ~= 1 and not db.scales.Callouts then db.scales.Callouts = db.calloutScale end
+    -- The game's carrier frames used to be moved up by the flags. Whoever had
+    -- them there gets our own carrier names in that spot instead.
+    if db.moveBlizzCarriers and not db.hideBlizzCarriers then db.fcNames = true end
+    db.moveBlizzCarriers = nil
+    return db
+end
+
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -459,14 +471,8 @@ events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON then
-        WSGForeverDB = WSGForeverDB or {}
-        for k, v in pairs(defaults) do
-            if WSGForeverDB[k] == nil then WSGForeverDB[k] = (type(v) == "table") and {} or v end
-        end
+        WSGForeverDB = GK.LoadSettings(WSGForeverDB or {})
         GK.db = WSGForeverDB --[[@as WSGForever.Settings]]
-        -- Older settings kept two sizes separately.
-        if GK.db.enemyScale ~= 1 and not GK.db.scales.Enemies then GK.db.scales.Enemies = GK.db.enemyScale end
-        if GK.db.calloutScale ~= 1 and not GK.db.scales.Callouts then GK.db.scales.Callouts = GK.db.calloutScale end
         for name, mod in pairs(GK.modules) do
             if mod.Init then
                 local ok, err = pcall(mod.Init, mod)
@@ -503,7 +509,6 @@ local toggleList = {
     { "callouts", "callouts", "EFC location callout buttons" },
     { "carriers", "carriers", "carrier HP and flag drop timer by the flags" },
     { "fcnames", "fcNames", "WSGForever's own clickable carrier names" },
-    { "blizzfc", "moveBlizzCarriers", "move Blizzard's carrier frames by the flags (reload to undo)" },
     { "hidefc", "hideBlizzCarriers", "hide Blizzard's carrier frames (reload to undo)" },
     { "lowalert", "efcLowAlert", "red EFC LOW banner under 50% HP" },
     { "fcicon", "raidFlag", "flag icon on your carrier's raid frame" },
@@ -531,7 +536,6 @@ local scaleList = {
     { "enemies", "Enemies" },
     { "rez", "RezTimer" },
     { "lowalert", "EFC low alert" },
-    { "blizzfc", "Carrier frames" },
     { "carriers", "Carrier text" },
     { "spawn", "Flag spawn" },
     { "fcicon", "Raid flag icon" },

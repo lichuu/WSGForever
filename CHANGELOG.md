@@ -1,5 +1,10 @@
 # WSGForever
 
+## Unreleased
+- The game's own flag carrier frames now stay where the game puts them. WSGForever used to move them up beside the flags, but the game could put them back on the right side of the screen during a fight, and they stayed there until you left combat.
+- WSGForever's own carrier names, with health, are on by default beside the flags. Click one to target the carrier. If you had the game's frames up there, you get these in their place. You can turn them off under Flag carriers in the settings, and hide the game's frames there too.
+- "Dropped - returns in" could stay up after the flag was picked up again.
+
 ## 1.5.1
 - Match history is now separate for each character: the list, the wins and losses, and the other totals only count the character you are on. Matches you already have are sorted by who played them. "Clear history" clears the matches in the list.
 - Tick "All characters" on the Match history tab to see every character's matches and totals together. Hover a match to see who played it.

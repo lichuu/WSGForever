@@ -43,6 +43,9 @@ end
 local function scenario(name, fn)
     current = name
     count = count + 1
+    -- time() counts whole seconds: start on one, so what an earlier scenario
+    -- took doesn't move the clocks checked in this one.
+    sim.time = math.ceil(sim.time)
     -- A clean match: nobody carrying, flags at base.
     sim.setCarrier(1, nil)
     sim.setCarrier(2, nil)
@@ -225,7 +228,7 @@ scenario("every command and the settings window run without errors", function()
     slash("enemies")
     for _, cmd in ipairs({ "help", "test", "test", "unlock", "lock", "scale", "scale map 130", "scale callouts 110",
         "options", "options", "minimap", "minimap", "debug", "reset", "callouts", "callouts", "carriers", "carriers",
-        "fcnames", "fcnames", "blizzfc", "blizzfc", "lowalert", "lowalert", "fcicon", "fcicon", "rez", "rez",
+        "fcnames", "fcnames", "lowalert", "lowalert", "fcicon", "fcicon", "rez", "rez",
         "enemies", "enemies", "assist", "assist", "bgmap", "bgmap" }) do
         slash(cmd)
         sim.run(0.3)
@@ -1400,6 +1403,38 @@ scenario("the group version check hears others, ignores itself, and mentions a n
     sim.printed = {}
 end)
 
+scenario("the game's carrier frames are left where the game puts them, and our names show by the flags", function()
+    local c = ArenaEnemyFramesContainer
+    check(GK.db.fcNames == true and GK.db.hideBlizzCarriers == false, "our carrier names should be on by default, and the game's frames not hidden")
+    for _, combat in ipairs({ false, true }) do
+        sim.inCombat = combat
+        c:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -100, -200)
+        sim.setCarrier(1, { name = "Cheat", surname = "Jump", side = "friend", inRaid = true, health = 80 })
+        sim.fire("ARENA_OPPONENT_UPDATE")
+        sim.fire("UPDATE_UI_WIDGET")
+        sim.run(2)
+        check(c.pointX == -100 and c:GetAlpha() == 1, "the game's frames were moved")
+        check(sim.showing("Cheat") ~= nil and sim.showing("^80%%$") ~= nil, "our carrier name and health are not showing")
+        sim.setCarrier(1, nil)
+        sim.run(2)
+    end
+    sim.inCombat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
+end)
+
+scenario("settings from when the game's carrier frames were moved up get our names in their place", function()
+    local function load(move, hide, names)
+        local db = GK.LoadSettings({ moveBlizzCarriers = move, hideBlizzCarriers = hide, fcNames = names })
+        check(db.moveBlizzCarriers == nil, "the old setting should be gone")
+        return db
+    end
+    check(load(true, false, false).fcNames == true, "the old defaults would leave nothing by the flags")
+    check(load(true, true, false).fcNames == false, "names turned off with the game's frames hidden should stay off")
+    check(load(false, false, false).fcNames == false, "names left off with the frames not moved should stay off")
+    local db = load(false, true, true)
+    check(db.fcNames == true and db.hideBlizzCarriers == true, "a setup with our names only should not change")
+end)
+
 scenario("the game's carrier frames can be hidden: off screen and invisible, and they stay that way", function()
     local slash = SlashCmdList.WSGFOREVER
     local c = ArenaEnemyFramesContainer
@@ -1411,7 +1446,6 @@ scenario("the game's carrier frames can be hidden: off screen and invisible, and
     check(c:GetAlpha() == 0 and c.pointX == -5000, "the carrier frames are still on screen")
     -- Still shown as far as the game goes: the flag tracking counts on it.
     check(ArenaEnemyMatchFrame1:IsVisible(), "hiding must not hide the frames from the flag tracking")
-    check(GK.CarrierFramesRight() == nil, "hidden frames should not push other text aside")
     -- The game puts them back when a flag changes hands; they go away again.
     c:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -100, -200)
     sim.run(0.3)
@@ -1427,7 +1461,10 @@ scenario("the game's carrier frames can be hidden: off screen and invisible, and
     check(c.pointX == -5000, "the frames were not parked again after combat")
     slash("hidefc")
     sim.run(0.3)
-    check(c:GetAlpha() == 1 and c.pointX ~= -5000, "turning hiding off did not bring the frames back")
+    check(c:GetAlpha() == 1, "turning hiding off left the frames invisible")
+    c:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -100, -200)
+    sim.run(0.3)
+    check(c.pointX == -100, "with hiding off the frames should stay where the game puts them")
     sim.setCarrier(1, nil)
     sim.printed = {}
 end)

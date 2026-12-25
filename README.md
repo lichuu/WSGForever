@@ -65,7 +65,7 @@ Every callout can be bound to a key in the game's Key Bindings menu, under WSGFo
 
 ### Also
 - A flag icon on your team's carrier in the raid frames.
-- The game's carrier frames moved up beside the score, or hidden if you would rather not see them.
+- The game's own carrier frames can be hidden if you would rather not see them.
 - Raid assist for everyone when you lead a battleground.
 - `/fc who` shows who else in your group runs WSGForever.
 

@@ -251,6 +251,8 @@ function UnitInRaid(unit) local u = U(unit) return u and u.inRaid and 1 or nil e
 function UnitInParty() return nil end
 function UnitHealth() return SECRET end
 function UnitHealthMax() return SECRET end
+CurveConstants = { ScaleTo100 = {} }
+function UnitHealthPercent(unit) local u = U(unit) return u and u.health end -- nil: the game won't say
 function UnitPower() return 0 end
 function UnitPowerMax() return 0 end
 function UnitIsUnit() return false end

@@ -35,10 +35,8 @@ local SECTIONS = {
             "Marks your team's carrier in the raid frames." },
         { "fcNames", "Clickable carrier names", "Our own carrier names. Click one to target.",
             "WSGForever's own carrier names. Click one to target the carrier." },
-        { "moveBlizzCarriers", "Game's carrier frames beside the flags", "Moves them up by the score.",
-            "Moves the game's carrier frames up next to the score. Reload to undo." },
-        { "hideBlizzCarriers", "Hide the game's carrier frames", "Carrier health then shows by the flags.",
-            "Hides the game's own carrier frames. Carrier health then shows by the flags, and the key bindings still target and ping the carriers. Changes when you are out of combat. Reload to bring them back." },
+        { "hideBlizzCarriers", "Hide the game's carrier frames", "The ones on the right of the screen.",
+            "Hides the game's own carrier frames. The key bindings still target and ping the carriers. Changes when you are out of combat. Reload to bring them back." },
     } },
     { name = "Enemy frames", icon = "Ability_DualWield", extra = "look", items = {
         { "enemies", "Enemy frames", "The enemy team with class, health and range.",

@@ -3,7 +3,7 @@ local _, GK = ...
 
 -- Flag carriers in WSG:
 --  * HP % after Blizzard's carrier names at the top of the screen
---    (or WSGForever's own clickable names with /fc fcnames)
+--    (or WSGForever's own clickable names, /fc fcnames)
 --  * a countdown when a dropped flag will return to base
 --  * a countdown to the flags spawning again after a capture
 --  * an "EFC LOW" banner when the enemy carrier is under 50% HP
@@ -291,7 +291,7 @@ local function SyncFromSlots(flag, now, slotLost)
     return changed
 end
 
--- Our clickable name buttons (only shown with /fc fcnames) -----------------
+-- Our clickable name buttons (/fc fcnames turns them off) -----------------
 
 local buttons = {}
 
@@ -418,18 +418,8 @@ local function PlaceLabel(flag, holder)
     if nameFS then
         label:SetPoint("LEFT", nameFS, "LEFT", nameFS:GetUnboundedStringWidth() + 6, 0)
     elseif widget then
-        -- Past Blizzard's flag icon, which sits just right of the score, and
-        -- past the carrier frames when those are parked there and in use.
-        local x = 34
-        local framesRight = GK.CarrierFramesRight and GK.CarrierFramesRight()
-        local widgetRight = widget:GetRight()
-        if framesRight and widgetRight then
-            local k = widget:GetEffectiveScale() / UIParent:GetEffectiveScale()
-            -- Only when the frames really are beside the flag rows.
-            local gap = framesRight - widgetRight * k
-            if gap > 0 and gap < 400 then x = math.max(x, gap + 10) end
-        end
-        label:SetPoint("LEFT", widget, "RIGHT", x, 0)
+        -- Past Blizzard's flag icon, which sits just right of the score.
+        label:SetPoint("LEFT", widget, "RIGHT", 34, 0)
     else
         label:SetPoint("TOP", UIParent, "TOP", 0, flag == "Alliance" and -60 or -78)
     end
@@ -580,6 +570,7 @@ local function UpdateFlag(flag, units)
         if left and left > 0 then
             PlaceLabel(flag, nil)
             label:SetText(string.format("|cffffd100Dropped - returns in %d|r", math.ceil(left)))
+            s.saysDropped = true
         else
             s.droppedAt = nil
             label:SetText("")
@@ -599,13 +590,14 @@ local function UpdateFlag(flag, units)
 
     local unit = s.unit or (s.holder and units[s.holder])
     if not unit then unit = isEFC and GK.EnemyCarrierUnit() or (not isEFC and FriendlyCarrierUnit()) or nil end
-    -- Blizzard's carrier frames already show HP when we move them up here,
-    -- unless they are hidden.
-    if unit and (GK.db.hideBlizzCarriers or not GK.db.moveBlizzCarriers) then
+    if unit then
+        -- Health that can't be read leaves the text as it is.
+        if s.saysDropped then label:SetText("") end
         GK.SetHealthText(label, unit, "pct")
     else
         label:SetText("")
     end
+    s.saysDropped = nil
     if isEFC then UpdateLowBanner(unit) end
 end
 
