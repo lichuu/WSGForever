@@ -5,7 +5,6 @@ local _, GK = ...
 -- life at once, a spirit healer wave just happened, so the next one is
 -- rezInterval seconds later.
 
-local PREFIX = "WSGForeverRez"
 local START_OFFSET = {
     ["Let the battle for Warsong Gulch begin!"] = 5,
     ["The battle for Alterac Valley has begun!"] = 0,
@@ -45,6 +44,20 @@ end
 local function Wave(now)
     nextRez = now + GK.db.rezInterval
     enemyDeathsAtWave = enemyDeaths
+end
+
+-- A new battleground starts from nothing. A reload picks up where the timer
+-- was: the game's clock keeps running through it.
+local function Restart(sameMatch)
+    nextRez, lastTotal, lowAlive, lowAt = nil, nil, nil, nil
+    enemyDeaths, enemyDeathsAtWave = 0, 0
+    local kept, now = GK.db.rezWave, GetTime()
+    GK.db.rezWave = nil
+    if not (sameMatch and kept) then return end
+    -- Anything else is from before the computer restarted, or too old.
+    if kept.at - now > GK.db.rezInterval + 10 or now - kept.at > 300 then return end
+    nextRez, enemyDeathsAtWave = kept.at, kept.deaths
+    while nextRez <= now do nextRez = nextRez + GK.db.rezInterval end
 end
 
 local function GroupAlive()
@@ -89,17 +102,7 @@ local function StartOffset(msg)
     end
 end
 
-function Rez:SendSync()
-    if not nextRez then GK.Print("Rez timer isn't running.") return end
-    GK.SendAddon(PREFIX, string.format("%.1f", nextRez - GetTime()))
-    GK.Print("Sent rez timer to your group.")
-end
-
 function Rez:Init()
-    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
-        C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
-    end
-
     local f = CreateFrame("Frame", "WSGForeverRezTimer", UIParent)
     f:SetSize(160, 36)
     f:SetFrameStrata("LOW") -- under bags and other windows
@@ -110,35 +113,19 @@ function Rez:Init()
     self.frame = f
 
     f:RegisterEvent("CHAT_MSG_BG_SYSTEM_NEUTRAL")
-    f:RegisterEvent("CHAT_MSG_ADDON")
-    f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    f:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f:RegisterEvent("PLAYER_LOGOUT") -- a reload counts as one
     f:RegisterEvent("UPDATE_BATTLEFIELD_SCORE")
-    f:RegisterEvent("PLAYER_UNGHOST")
-    f:SetScript("OnEvent", GK.Safe("RezTimer event", function(_, event, a1, a2, _, a4)
-        if event == "ZONE_CHANGED_NEW_AREA" then
-            nextRez, lastTotal, lowAlive, lowAt = nil, nil, nil, nil
-            enemyDeaths, enemyDeathsAtWave = 0, 0
+    f:SetScript("OnEvent", GK.Safe("RezTimer event", function(_, event, a1, a2)
+        if event == "PLAYER_ENTERING_WORLD" then
+            Restart(Active() and (GK.Plain(a1) or GK.Plain(a2)))
+        elseif event == "PLAYER_LOGOUT" then
+            GK.db.rezWave = Active() and nextRez and { at = nextRez, deaths = enemyDeathsAtWave } or nil
         elseif event == "UPDATE_BATTLEFIELD_SCORE" then
             if Active() then CountEnemyDeaths() end
-        elseif event == "PLAYER_UNGHOST" then
-            -- Coming back at full health means the spirit healer just rezzed
-            -- us. Health can lag the event, so look a moment later.
-            local at = GetTime()
-            if Active() then
-                C_Timer.After(0.3, function()
-                    if GK.HealthFraction("player") ~= 1 then return end
-                    Wave(at)
-                    GK.SendAddon(PREFIX, string.format("%.1f", nextRez - GetTime()))
-                end)
-            end
         elseif event == "CHAT_MSG_BG_SYSTEM_NEUTRAL" then
             local offset = Active() and StartOffset(GK.Plain(a1))
             if offset then nextRez = GetTime() + GK.db.rezInterval + offset end
-        elseif event == "CHAT_MSG_ADDON" and GK.Plain(a1) == PREFIX then
-            local remaining = tonumber(GK.Plain(a2) or "")
-            if remaining and GK.Plain(a4) ~= GK.FullName("player") then
-                nextRez = GetTime() + remaining
-            end
         end
     end))
 

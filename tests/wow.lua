@@ -272,7 +272,12 @@ end
 
 -- Driving the addon --------------------------------------------------------------
 
-function sim.load(dir)
+-- reload: come up as after a /reload, with the settings as they were.
+function sim.load(dir, reload)
+    if reload then
+        sim.fire("PLAYER_LOGOUT")
+        for i = #sim.frames, 1, -1 do sim.frames[i] = nil end
+    end
     local ns = {}
     for line in io.lines(dir .. "/WSGForever.toc") do
         local file = line:gsub("\r", ""):match("^([%w_]+%.lua)$")
@@ -283,7 +288,7 @@ function sim.load(dir)
     end
     sim.fire("ADDON_LOADED", "WSGForever")
     sim.fire("PLAYER_LOGIN")
-    sim.fire("PLAYER_ENTERING_WORLD")
+    sim.fire("PLAYER_ENTERING_WORLD", not reload, reload or false)
     return ns
 end
 

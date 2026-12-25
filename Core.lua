@@ -25,6 +25,8 @@ GK.testMode = false
 ---@field matchStart? { at: number, map: string } when the gates opened
 ---@field gateWait? table<string, number> by map: how long the gates stay shut
 ---@field dropLog? string[]
+---@field matchSaved? boolean the match on screen is already in the history
+---@field rezWave? { at: number, deaths: number } the rez timer, kept over a reload
 ---@field combatLogStarted? boolean
 local defaults = {
     locked = true,
@@ -264,14 +266,6 @@ function GK.VisibleUnits()
         end
     end
     return map
-end
-
--- Health fraction as a normal number, or nil when health is secret.
-function GK.HealthFraction(unit)
-    local cur, max = UnitHealth(unit), UnitHealthMax(unit)
-    if GK.IsSecret(cur) or GK.IsSecret(max) then return nil end
-    if not cur or not max or max <= 0 then return nil end
-    return cur / max
 end
 
 -- Writes a unit's health into a FontString. Forever hides enemy health from
@@ -608,7 +602,6 @@ local function Help()
     print("  /fc scale          - list sizes; /fc scale <name> <percent> sets one")
     print("  /fc style <name>   - enemy frame style; /fc style lists them")
     print("  /fc minimap        - show or hide the minimap button")
-    print("  /fc sync           - share your rez timer with your group")
     print("  /fc debug          - what the carrier tracking can see, for bug reports")
 end
 
@@ -696,9 +689,6 @@ SlashCmdList.WSGFOREVER = function(input)
             local m = GK.modules[name]
             if m and m.Debug then m:Debug() end
         end
-    elseif cmd == "sync" then
-        local rez = GK.modules.RezTimer
-        if rez then rez:SendSync() end
     elseif toggles[cmd] then
         local key = toggles[cmd]
         GK.db[key] = not GK.db[key]

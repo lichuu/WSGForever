@@ -23,7 +23,9 @@ local COLUMNS = {
 
 local views = {} -- each place the list is drawn
 History.views = views
-local inMatch, saved, startedAt = false, false, nil
+-- Whether this match is saved is kept in the settings (matchSaved), so a
+-- reload on the results screen doesn't save it again.
+local startedAt = nil
 local offset = 0
 
 local function Num(v)
@@ -159,10 +161,10 @@ local function Result(winner)
 end
 
 local function Save(winner, duration)
-    if saved or not GK.db.history then return end
+    if GK.db.matchSaved or not GK.db.history then return end
     local result = Result(winner)
     if not result then return end
-    saved = true
+    GK.db.matchSaved = true
     -- If the scoreboard is open on one team's tab, the other team is missing
     -- for now: note it, and fill the rest in when both teams are back.
     local complete = GK.ShowAllScores()
@@ -474,9 +476,10 @@ function History:Init()
     pcall(f.RegisterEvent, f, "PVP_MATCH_COMPLETE") -- not every client has this one
     f:SetScript("OnEvent", GK.Safe("Match history", function(_, event, a1, a2)
         if event == "PLAYER_ENTERING_WORLD" then
-            local now = GK.InBattleground()
-            if now and not inMatch then saved, startedAt = false, nil end
-            inMatch = now
+            -- Any loading screen but a login or a reload is a new match, also
+            -- one that goes straight from another battleground.
+            local login, reload = GK.Plain(a1), GK.Plain(a2)
+            if not (GK.InBattleground() and (login or reload)) then GK.db.matchSaved, startedAt = nil, nil end
         elseif not GK.InBattleground() then
             return
         elseif event == "CHAT_MSG_BG_SYSTEM_NEUTRAL" then
@@ -489,7 +492,7 @@ function History:Init()
         elseif event == "UPDATE_BATTLEFIELD_SCORE" then
             if GetBattlefieldWinner and Num(GetBattlefieldWinner()) ~= nil then Save() end
             -- A match saved while one team was hidden: complete it once both show.
-            local last = saved and GK.db.matches[1]
+            local last = GK.db.matchSaved and GK.db.matches[1]
             if last and last.partial and GK.ShowAllScores() then
                 local mine, teams = Scoreboard()
                 for k, v in pairs(mine) do last[k] = v end

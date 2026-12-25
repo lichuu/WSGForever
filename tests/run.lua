@@ -361,6 +361,23 @@ scenario("the next match is a new record, and a loss reads as a loss", function(
     sim.printed = {}
 end)
 
+scenario("going straight from one battleground into the next records both", function()
+    wipe(GK.db.matches)
+    newMatch()
+    sim.scores = { myRow() }
+    sim.winner = 0
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    sim.winner, sim.zone, sim.instanceID = nil, "Arathi Basin", 529
+    sim.fire("PLAYER_ENTERING_WORLD", false, false)
+    sim.winner = 1
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    sim.zone, sim.instanceID = nil, nil
+    check(#GK.db.matches == 2, "expected 2 records, got " .. #GK.db.matches)
+    check(GK.db.matches[1].map == "Arathi Basin", "the newest should be Arathi Basin")
+    newMatch()
+    sim.printed = {}
+end)
+
 scenario("numbers the game hides are left blank, not a crash", function()
     wipe(GK.db.matches)
     newMatch()
@@ -937,7 +954,7 @@ scenario("every setting has one switch, and each section of the page shows only 
     check(visible == #page.checks, "some switches are in no section")
     -- Not on this page: adButton is on the Callouts tab, historyAll on the history tab.
     for key, value in pairs(GK.db) do
-        if type(value) == "boolean" and key ~= "locked" and key ~= "adButton" and key ~= "historyAll" and key ~= "combatLogStarted" then
+        if type(value) == "boolean" and key ~= "locked" and key ~= "adButton" and key ~= "historyAll" and key ~= "combatLogStarted" and key ~= "matchSaved" then
             check(seen[key], "no switch for " .. key)
         end
     end
@@ -1616,6 +1633,59 @@ scenario("the flag rows are found on a client in another language", function()
     end
     UIWidgetTopCenterContainerFrame = old
     sim.fire("UPDATE_UI_WIDGET")
+end)
+
+-- Rez timer ---------------------------------------------------------------------
+
+local function rezLeft()
+    local text = WSGForeverRezTimer.text:GetText() or ""
+    return tonumber((text:gsub("|c%x%x%x%x%x%x%x%x", ""):match("Rez: ([%d%.]+)")))
+end
+local function near(a, b) return a and math.abs(a - b) < 0.5 end
+-- What a ghost next to the spirit healer is told, for one look.
+local function nextWaveIn(seconds)
+    GetAreaSpiritHealerTime = function() return seconds end
+    sim.run(0.1)
+    GetAreaSpiritHealerTime = nil
+end
+
+scenario("the rez timer starts over in the next battleground", function()
+    newMatch()
+    nextWaveIn(20)
+    sim.run(1)
+    check(near(rezLeft(), 19), "timer not running, shows " .. tostring(rezLeft()))
+    sim.fire("PLAYER_ENTERING_WORLD", false, false)
+    sim.run(1)
+    check(rezLeft() == nil, "still counting from the last battleground: " .. tostring(rezLeft()))
+end)
+
+-- Last, because what comes after it runs in a fresh copy of the addon.
+scenario("a reload keeps the rez timer and doesn't save a finished match again", function()
+    wipe(GK.db.matches)
+    newMatch()
+    nextWaveIn(20)
+    sim.run(1)
+    GK = sim.load(dir, true)
+    sim.run(2)
+    check(near(rezLeft(), 17), "the rez timer should read 17 after the reload, shows " .. tostring(rezLeft()))
+    -- A reload that takes longer than the wave carries on with the one after.
+    sim.fire("PLAYER_LOGOUT")
+    sim.time = sim.time + 20
+    sim.fire("PLAYER_ENTERING_WORLD", false, true)
+    sim.run(0.2)
+    check(near(rezLeft(), 17 + GK.db.rezInterval - 20), "wrong wave after a slow reload: " .. tostring(rezLeft()))
+    sim.scores = { myRow() }
+    sim.winner = 0
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    GK = sim.load(dir, true)
+    sim.run(2)
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    check(#GK.db.matches == 1, "expected 1 record, got " .. #GK.db.matches)
+    newMatch()
+    sim.winner = 1
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    check(#GK.db.matches == 2, "the match after it was not recorded")
+    sim.printed = {}
 end)
 
 -- Release pages show RELEASE_NOTES.md, which must be the newest version's notes.
