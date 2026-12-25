@@ -294,6 +294,7 @@ end
 -- Our clickable name buttons (/fc fcnames turns them off) -----------------
 
 local buttons = {}
+local NAME_WIDTH = 160 -- fits most names (they have two parts)
 
 local function MakeButton(flag)
     local b = CreateFrame("Button", "WSGForeverFC" .. flag, UIParent, "SecureActionButtonTemplate")
@@ -308,8 +309,15 @@ local function MakeButton(flag)
     b.text = b:CreateFontString(nil, "ARTWORK")
     GK.SetFont(b.text, 14, "OUTLINE")
     b.text:SetPoint("LEFT")
-    b:SetSize(1, 16)
+    b:SetSize(NAME_WIDTH, 16)
     return b
+end
+
+-- Buttons can't be resized in combat, so there is always room for a name: one
+-- who picks the flag up during a fight can be clicked too.
+local function FitName(b)
+    if InCombatLockdown() then return end
+    b:SetWidth(math.max(NAME_WIDTH * GK.Scale("Carrier text"), b.text:GetStringWidth()))
 end
 
 -- Anchors our buttons next to the widgets. Only possible out of combat.
@@ -353,6 +361,11 @@ local function OnEnemyCarrier(command, rest)
     return string.format("/%s [@arena1,harm][@arena2,harm][@%s,exists]%s", command, efcSlot, rest or "")
 end
 
+-- The same for our own carrier: whichever slot holds someone we can help.
+local function OnOurCarrier(command, rest)
+    return string.format("/%s [@arena1,help][@arena2,help]%s", command, rest or "")
+end
+
 local function ApplyMacros()
     if InCombatLockdown() then return end
     efcSlot = GK.EnemyCarrierUnit() or efcSlot
@@ -361,9 +374,8 @@ local function ApplyMacros()
         bindButtons.TargetEFC:SetAttribute("macrotext", OnEnemyCarrier("target"))
         bindButtons.PingEFC:SetAttribute("type", "macro")
         bindButtons.PingEFC:SetAttribute("macrotext", OnEnemyCarrier("ping", " attack"))
-        local ours = GK.GetOurFC()
         bindButtons.PingFC:SetAttribute("type", "macro")
-        bindButtons.PingFC:SetAttribute("macrotext", ours and GK.OnNamedTarget(ours, "/ping [@target,exists] assist") or "")
+        bindButtons.PingFC:SetAttribute("macrotext", OnOurCarrier("ping", " assist"))
     end
     for flag, s in pairs(state) do
         local b = buttons[flag]
@@ -378,15 +390,16 @@ local function ApplyMacros()
             b:SetAttribute("macrotext2", OnEnemyCarrier("focus"))
             b:SetAttribute("macrotext3", OnEnemyCarrier("ping", " attack"))
         else
-            -- Our own carrier: target by name.
+            -- Our own carrier: by name if known, then by slot, which is right
+            -- even when the name is from before the fight.
             b:SetAttribute("type1", "macro")
             b:SetAttribute("type2", "macro")
             b:SetAttribute("type3", "macro")
-            b:SetAttribute("macrotext", s.holder and ("/targetexact " .. s.holder) or "")
+            b:SetAttribute("macrotext", (s.holder and ("/targetexact " .. s.holder .. "\n") or "") .. OnOurCarrier("target"))
             -- Middle click pings Assist on our carrier.
-            b:SetAttribute("macrotext3", s.holder and GK.OnNamedTarget(s.holder, "/ping [@target,exists] assist") or "")
+            b:SetAttribute("macrotext3", OnOurCarrier("ping", " assist"))
         end
-        b:SetWidth(math.max(1, b.text:GetStringWidth()))
+        FitName(b)
     end
 end
 
@@ -582,7 +595,7 @@ local function UpdateFlag(flag, units)
     if GK.db.fcNames and s.holder then
         local r, g, bl = GK.ClassColor(classByName[s.holder])
         b.text:SetText(string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, bl * 255, s.holder))
-        if not InCombatLockdown() then b:SetWidth(math.max(1, b.text:GetStringWidth())) end
+        FitName(b)
     else
         b.text:SetText("")
     end

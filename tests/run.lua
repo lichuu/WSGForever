@@ -36,7 +36,8 @@ local function say(msg) sim.fire("CHAT_MSG_BG_SYSTEM_NEUTRAL", msg) end
 local function aimsAt(line)
     for unit, cond in (line or ""):gmatch("%[@(%w+),?(%a*)%]") do
         local u = sim.units[unit]
-        if u and (cond == "" or cond == "exists" or (cond == "harm" and u.side == "enemy")) then return unit end
+        if u and (cond == "" or cond == "exists" or (cond == "harm" and u.side == "enemy")
+            or (cond == "help" and u.side == "friend")) then return unit end
     end
 end
 
@@ -1312,10 +1313,10 @@ scenario("every key binding presses a button that exists and has a name in the m
     check(ping:find("^/ping %[") and ping:find(" attack$") and aimsAt(ping) == "arena1", "ping key not aimed at the enemy carrier: " .. ping)
     check(WSGForeverBindTargetEFC:GetAttribute("type") == "macro" and target:find("^/target %[") and aimsAt(target) == "arena1",
         "target key not aimed at the enemy carrier: " .. target)
-    -- pinging by name must not fall through to your current target when they are out of range
-    say("The Alliance Flag was picked up by Cheat Jump!")
-    check(WSGForeverBindPingFC:GetAttribute("macrotext") ==
-        "/cleartarget\n/targetexact Cheat Jump\n/ping [@target,exists] assist\n/targetlasttarget", "ping-by-name macro wrong: " .. tostring(WSGForeverBindPingFC:GetAttribute("macrotext")))
+    sim.setCarrier(2, friend)
+    sim.run(1)
+    ping = WSGForeverBindPingFC:GetAttribute("macrotext")
+    check(ping:find("^/ping %[") and ping:find(" assist$") and aimsAt(ping) == "arena2", "ping key not aimed at our carrier: " .. ping)
 end)
 
 scenario("/fc ad puts a button on the callout bars that sends the line on your click, and takes it off again", function()
@@ -1401,6 +1402,27 @@ scenario("the group version check hears others, ignores itself, and mentions a n
     local listed = table.concat(sim.printed, " | ")
     check(listed:find("Hella Slick  0.8.0") and listed:find("You have version 0.6.0"), "who list wrong: " .. listed)
     sim.printed = {}
+end)
+
+scenario("a teammate who picks the flag up during combat can be clicked, not the one before", function()
+    local name = WSGForeverFCAlliance -- the enemy's flag, so its carrier is ours
+    sim.setCarrier(1, friend)
+    sim.run(1)
+    sim.setCarrier(1, nil)
+    sim.run(1)
+    sim.inCombat = true
+    sim.fire("PLAYER_REGEN_DISABLED")
+    sim.setCarrier(2, friend2)
+    sim.fire("ARENA_OPPONENT_UPDATE")
+    sim.run(1)
+    check(name.text:GetText():find("Isaac"), "the new carrier's name is not showing")
+    check(name:GetWidth() >= 100, "no room to click the name: " .. name:GetWidth() .. " wide")
+    local lines = {}
+    for line in name:GetAttribute("macrotext"):gmatch("[^\n]+") do lines[#lines + 1] = line end
+    check(lines[#lines]:find("^/target %[") and aimsAt(lines[#lines]) == "arena2", "a click should end on the new carrier: " .. lines[#lines])
+    check(aimsAt(name:GetAttribute("macrotext3")) == "arena2", "a middle click should ping the new carrier")
+    sim.inCombat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
 end)
 
 scenario("the game's carrier frames are left where the game puts them, and our names show by the flags", function()
