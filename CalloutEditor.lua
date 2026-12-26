@@ -7,7 +7,7 @@ local _, GK = ...
 
 local FLAT = "Interface\\Buttons\\WHITE8X8"
 local SIZE, GAP = 34, 2
-local BARS = { { "wsg", "Warsong Gulch" }, { "ab", "Arathi Basin" } }
+local BARS = { { "wsg", "Warsong Gulch" }, { "ab", "Arathi Basin" }, { "ds", "Darkspear Islands" } }
 
 local editor = { bar = "wsg" }
 GK.CalloutEditor = editor

@@ -37,25 +37,44 @@ local AB_NODES = {
     { "GM", "Gold Mine", ICONS .. "INV_Ore_Gold_01" },
     { "FARM", "Farm", ICONS .. "INV_Misc_Food_Wheat_01" },
 }
+-- Darkspear Islands: the four bases as the game names them, the two northern
+-- ones first, and a row for the flag in the middle.
+local DS_NODES = {
+    { "COVE", "Shipwreck Cove", ICONS .. "INV_Misc_Anchor" },
+    { "TOW", "Abandoned Tower", ICONS .. "Ability_TownWatch" },
+    { "CAMP", "Camp", ICONS .. "Spell_Fire_Fire" },
+    { "RUIN", "Ruins", ICONS .. "INV_Misc_StoneTablet_05" },
+}
 -- { label, colour, message, name in the Key Bindings menu }; %s is the node.
-local AB_CALLS = {
+local NODE_CALLS = {
     { "INC", RED, "INC %s", "Incoming" },
     { "BIG", GOLD, "BIG INC %s - 4 or more", "Big incoming" },
     { "SAFE", "|cff5fff6f", "%s SAFE", "Safe" },
     { "HELP", CYAN, "HELP at %s", "Help" },
 }
----@type WSGForever.CalloutSpec[][]
-local abRows = {}
-for r, call in ipairs(AB_CALLS) do
-    abRows[r] = {}
-    for _, node in ipairs(AB_NODES) do
-        abRows[r][#abRows[r] + 1] = { label = call[2] .. call[1] .. "\n" .. node[1], icon = node[3], dim = true,
-            msg = call[3]:format(node[2]), bind = "AB callout: " .. call[4] .. " " .. node[2] }
+---@return WSGForever.CalloutSpec[][]
+local function NodeRows(nodes, bind)
+    local set = {}
+    for r, call in ipairs(NODE_CALLS) do
+        set[r] = {}
+        for c, node in ipairs(nodes) do
+            set[r][c] = { label = call[2] .. call[1] .. "\n" .. node[1], icon = node[3], dim = true,
+                msg = call[3]:format(node[2]), bind = bind .. ": " .. call[4] .. " " .. node[2] }
+        end
     end
+    return set
 end
+local abRows = NodeRows(AB_NODES, "AB callout")
+local dsRows = NodeRows(DS_NODES, "Darkspear callout")
+dsRows[#dsRows + 1] = {
+    { label = GOLD .. "GET", icon = FLAG_ICON, msg = "GET THE FLAG - middle", bind = "Darkspear callout: Get the flag" },
+    { label = CYAN .. "OURS", icon = FLAG_ICON, msg = "We have the flag - protect our carrier", bind = "Darkspear callout: We have the flag" },
+    { label = RED .. "EFC", icon = FLAG_ICON, msg = "Enemy has the flag - kill the carrier", bind = "Darkspear callout: Enemy has the flag" },
+    { label = RED .. "LOW", icon = FLAG_ICON, msg = ">>> EFC LOW - NUKE <<<", bind = "Darkspear callout: Enemy carrier low" },
+}
 
--- Every button has a fixed name, row by row (WSGForeverCallout1..26 and
--- WSGForeverABCallout1..20), so it can be bound to a key in the game's Key
+-- Every button has a fixed name, row by row (WSGForeverCallout1..26,
+-- WSGForeverABCallout1..20 and WSGForeverDSCallout1..20), so it can be bound to a key in the game's Key
 -- Bindings menu: see Bindings.xml.
 BINDING_HEADER_WSGFOREVER = "WSGForever"
 local function NameButtons(set, prefix)
@@ -70,6 +89,7 @@ local function NameButtons(set, prefix)
 end
 NameButtons(rows, "WSGForeverCallout")
 NameButtons(abRows, "WSGForeverABCallout")
+NameButtons(dsRows, "WSGForeverDSCallout")
 -- On the bar the Blacksmith sits in the middle column, as it does on the map:
 -- Stables, Lumber Mill, Blacksmith, Gold Mine, Farm. The names above keep the
 -- older order, so key bindings and callouts taken off the bar are unchanged.
@@ -94,6 +114,7 @@ end
 local customSpecs = {
     wsg = CustomSpecs("WSGForeverCustomCallout", "Custom callout"),
     ab = CustomSpecs("WSGForeverABCustomCallout", "AB custom callout"),
+    ds = CustomSpecs("WSGForeverDSCustomCallout", "Darkspear custom callout"),
 }
 
 -- One more button, off the bars until you put it on from the Callouts tab
@@ -376,12 +397,17 @@ local function MakeAdBinding()
 end
 
 function Callouts:Init()
-    GK.db.customCallouts.wsg = GK.db.customCallouts.wsg or {}
-    GK.db.customCallouts.ab = GK.db.customCallouts.ab or {}
+    for barKey in pairs(customSpecs) do
+        GK.db.customCallouts[barKey] = GK.db.customCallouts[barKey] or {}
+    end
     local f = MakeBar("WSGForeverCallouts", rows, "Callouts", { "CENTER", "CENTER", 460, -230 }, "wsg")
     self.frame = f
     MakeAdBinding()
-    self.abFrame = MakeBar("WSGForeverABCallouts", abRows, "AB callouts", { "CENTER", "CENTER", 460, -80 }, "ab")
+    -- The bars for other battlegrounds, each with the check for being in it.
+    self.others = {
+        { frame = MakeBar("WSGForeverABCallouts", abRows, "AB callouts", { "CENTER", "CENTER", 460, -80 }, "ab"), here = GK.InAB },
+        { frame = MakeBar("WSGForeverDSCallouts", dsRows, "Darkspear callouts", { "CENTER", "CENTER", 460, -80 }, "ds"), here = GK.InDarkspear },
+    }
 
     f:RegisterEvent("GROUP_ROSTER_UPDATE")
     f:SetScript("OnEvent", GK.Safe("Callouts event", UpdateMacros))
@@ -415,7 +441,7 @@ local function Apply()
 end
 
 -- On or off the bar, for a built-in callout or the ad button. The ad is one
--- setting for both bars.
+-- setting for every bar.
 local function IsAd(name)
     for _, f in pairs(bars) do
         if f.ad:GetName() == name then return true end
@@ -434,7 +460,7 @@ function GK.SetCalloutOff(name, off)
     Apply()
 end
 
--- The bars as the settings window needs them: "wsg" and "ab", each with its
+-- The bars as the settings window needs them: "wsg", "ab" and "ds", each with its
 -- rows of built-in buttons (f.rows), its ten custom slots (f.custom), the ad
 -- button (f.ad) and all of those in one list (f.all).
 ---@param barKey WSGForever.BarKey
@@ -531,30 +557,33 @@ end
 function Callouts:OutOfCombat()
     toldWaiting = false
     -- The layout decides what each custom slot says, so it goes first.
-    Layout(self.frame)
-    Layout(self.abFrame)
+    for _, f in pairs(bars) do Layout(f) end
     UpdateMacros()
 end
 
 function Callouts:Refresh()
     if not self.frame then return end
-    Layout(self.frame)
-    Layout(self.abFrame)
+    for _, f in pairs(bars) do Layout(f) end
     UpdateMacros()
-    -- Until it has been dragged somewhere of its own, the Arathi Basin bar
-    -- takes the Warsong bar's spot (same bottom right corner): the two are
-    -- never needed at once, and that spot is already clear on your screen.
-    local own = GK.db.positions["AB callouts"] ~= nil
-    if not own then
-        self.abFrame:ClearAllPoints()
-        self.abFrame:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", 0, 0)
-    end
     -- Each battleground gets its own bar. Outside one, the preview shows the
-    -- Warsong bar, plus the Arathi one if it has its own spot; unlocking
-    -- shows both so the Arathi one can be dragged away.
-    local wsg, ab = GK.InWSG(), GK.InAB()
+    -- Warsong bar, plus the others that have their own spot; unlocking shows
+    -- them all so they can be dragged away.
+    local wsg, elsewhere = GK.InWSG(), false
+    for _, bar in ipairs(self.others) do elsewhere = elsewhere or bar.here() end
     local preview = GK.ShouldShowAll()
     local on = GK.db.callouts and not GK.Hidden()
-    self.frame:SetShown(on and (wsg or (preview and not ab)) and true or false)
-    self.abFrame:SetShown(on and (ab or (not wsg and ((preview and own) or not GK.db.locked))) and true or false)
+    self.frame:SetShown(on and (wsg or (preview and not elsewhere)) and true or false)
+    for _, bar in ipairs(self.others) do
+        -- Until it has been dragged somewhere of its own, a bar takes the
+        -- Warsong bar's spot (same bottom right corner): only one is needed
+        -- at a time, and that spot is already clear on your screen.
+        local f = bar.frame
+        local own = GK.db.positions[f.gkKey] ~= nil
+        if not own then
+            f:ClearAllPoints()
+            f:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", 0, 0)
+        end
+        local spare = not wsg and not elsewhere and ((preview and own) or not GK.db.locked)
+        f:SetShown(on and (bar.here() or spare) and true or false)
+    end
 end

@@ -33,6 +33,9 @@ One click tells your team where the enemy carrier is, from flag room to midfield
 
 In Arathi Basin the bar switches to Incoming, Big incoming, Safe and Help for each of the five nodes, each with its own icon.
 
+### Darkspear Islands callouts
+The same four calls for Shipwreck Cove, Abandoned Tower, Camp and Ruins, and a row for the flag: get it, we have it, the enemy has it, and enemy carrier low.
+
 ### Your own bar
 ![A short Arathi Basin bar with two custom callouts](media/gallery/custom-callouts.jpg)
 

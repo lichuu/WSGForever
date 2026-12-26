@@ -7,7 +7,7 @@
 ---@alias WSGForever.Flag "Alliance"|"Horde"
 -- A side as the scoreboard numbers it: 0 Horde, 1 Alliance.
 ---@alias WSGForever.Side 0|1
----@alias WSGForever.BarKey "wsg"|"ab"
+---@alias WSGForever.BarKey "wsg"|"ab"|"ds"
 
 -- What is known about one flag.
 ---@class WSGForever.FlagState

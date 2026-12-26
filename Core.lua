@@ -114,6 +114,7 @@ end
 local WSG_IDS = { [489] = true, [2106] = true }
 local AV_IDS = { [30] = true, [2197] = true }
 local AB_IDS = { [529] = true, [2107] = true }
+local DARKSPEAR_ID = 2997
 
 local function InstanceInfo()
     local name, instanceType, _, _, _, _, _, instanceID = GetInstanceInfo()
@@ -135,6 +136,12 @@ function GK.InAB()
     local name, instanceType, id = InstanceInfo()
     if instanceType ~= "pvp" then return false end
     return AB_IDS[id] or name == "Arathi Basin" or GetZoneText() == "Arathi Basin"
+end
+
+function GK.InDarkspear()
+    local name, instanceType, id = InstanceInfo()
+    if instanceType ~= "pvp" then return false end
+    return id == DARKSPEAR_ID or name == "Darkspear Islands" or GetZoneText() == "Darkspear Islands"
 end
 
 function GK.InAV()
@@ -526,6 +533,7 @@ for _, t in ipairs(toggleList) do toggles[t[1]] = t[2] end
 local scaleList = {
     { "callouts", "Callouts" },
     { "abcallouts", "AB callouts" },
+    { "dscallouts", "Darkspear callouts" },
     { "queue", "Queue pop" },
     { "enemies", "Enemies" },
     { "rez", "RezTimer" },

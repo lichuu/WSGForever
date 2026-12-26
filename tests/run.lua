@@ -1048,6 +1048,37 @@ scenario("Arathi Basin shows its own callout bar, and Warsong Gulch its own", fu
     check(WSGForeverCallouts:IsShown() and not WSGForeverABCallouts:IsShown(), "back in Warsong Gulch the bars did not switch")
 end)
 
+scenario("Darkspear Islands shows its own callout bar and nothing else", function()
+    local function shown()
+        return (WSGForeverCallouts:IsShown() and "W" or "") .. (WSGForeverABCallouts:IsShown() and "A" or "") .. (WSGForeverDSCallouts:IsShown() and "D" or "")
+    end
+    check(shown() == "W", "Warsong Gulch shows " .. shown())
+    sim.zone, sim.instanceID = "Arathi Basin", 529
+    sim.fire("PLAYER_ENTERING_WORLD")
+    check(shown() == "A", "Arathi Basin shows " .. shown())
+    -- By its number: other languages have another name for it.
+    sim.zone, sim.instanceID = "Islas Lanza Negra", 2997
+    sim.fire("PLAYER_ENTERING_WORLD")
+    check(shown() == "D", "Darkspear Islands shows " .. shown())
+    -- Unlocking in there must not bring up the other bars.
+    GK.db.locked = false
+    GK.Refresh()
+    check(not WSGForeverABCallouts:IsShown() and not WSGForeverCallouts:IsShown(), "unlocked in Darkspear Islands shows " .. shown())
+    GK.db.locked = true
+    GK.Refresh()
+    local want = { [1] = "INC Shipwreck Cove", [6] = "BIG INC Abandoned Tower - 4 or more", [11] = "Camp SAFE", [16] = "HELP at Ruins", [17] = "GET THE FLAG - middle", [20] = ">>> EFC LOW - NUKE <<<" }
+    for i, msg in pairs(want) do
+        local got = _G["WSGForeverDSCallout" .. i]:GetAttribute("macrotext")
+        check(got == "/i " .. msg, "Darkspear callout " .. i .. " sends " .. tostring(got))
+    end
+    GK.SetCustomCallout("ds", 1, "GO", "all go Ruins")
+    check(WSGForeverDSCustomCallout1:IsShown() and WSGForeverDSCustomCallout1:GetAttribute("macrotext") == "/i all go Ruins", "your own Darkspear callout is not on the bar")
+    GK.DeleteCustomCallout("ds", 1)
+    sim.zone, sim.instanceID = nil, nil
+    sim.fire("PLAYER_ENTERING_WORLD")
+    check(shown() == "W", "back in Warsong Gulch shows " .. shown())
+end)
+
 -- Choosing what is on the bars ------------------------------------------------------
 
 local function rowsTall(n) return n * 36 - 2 end
@@ -1320,7 +1351,7 @@ scenario("every key binding presses a button that exists and has a name in the m
             check(_G[button] ~= nil, "binding presses a button that does not exist: " .. button)
         end
     end
-    check(n == 72 and clicks == 70, "expected 72 bindings with 70 button presses, got " .. n .. " and " .. clicks)
+    check(n == 102 and clicks == 100, "expected 102 bindings with 100 button presses, got " .. n .. " and " .. clicks)
     check(BINDING_HEADER_WSGFOREVER == "WSGForever", "bindings header missing")
     check(WSGForeverCallout1.msg == "EFC Is Alliance Flag Room" and WSGForeverCallout26.msg:find("LOW") ~= nil, "callout buttons out of order")
     -- the carrier keys point at the carrier slot once someone is carrying
