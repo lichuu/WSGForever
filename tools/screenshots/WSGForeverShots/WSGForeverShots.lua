@@ -13,7 +13,7 @@
 -- most 255 characters, so the driver only sends short calls.
 
 -- The frames shoot.py crops around.
-local FRAMES = { "WSGForeverEnemies", "WSGForeverCallouts", "WSGForeverABCallouts",
+local FRAMES = { "WSGForeverEnemies", "WSGForeverCallouts", "WSGForeverABCallouts", "WSGForeverDSCallouts",
     "WSGForeverQueue", "WSGForeverOptions", "WSGForeverFlagSpawn", "WSGForeverEFCLow",
     "WSGForeverRezTimer", "UIWidgetTopCenterContainerFrame", "BattlefieldMapFrame" }
 
@@ -27,6 +27,8 @@ local CAPTIONS = {
         "One click tells your team where the enemy flag carrier is." } },
     ["ab-callouts"] = { { "WSGForeverABCallouts", "BOTTOMRIGHT", "TOPRIGHT", 0, 10, "Arathi Basin callouts",
         "Incoming, big incoming, safe and help for every node, each with its own icon." } },
+    ["ds-callouts"] = { { "WSGForeverDSCallouts", "BOTTOMRIGHT", "TOPRIGHT", 0, 10, "Darkspear Islands callouts",
+        "Incoming, big incoming, safe and help for every base, and a row for the flag." } },
     ["queue-timers"] = { { "WSGForeverQueue", "RIGHT", "LEFT", -16, 0, "Queue pop",
         "How long is left to enter when a battleground queue pops." } },
     ["scoreboard-time"] = { { "WSGForeverPVPMatchScoreboardTime", "TOPRIGHT", "TOPLEFT", -12, 0, "Time Elapsed on the scoreboard",

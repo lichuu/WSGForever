@@ -1,15 +1,15 @@
 <p align="center"><img src="media/banner.jpg" alt="WSGForever: Warsong Gulch tools for WoW Forever"></p>
 
-The Warsong Gulch addon for **World of Warcraft: Forever**. See who carries each flag and how hurt they are, know when the next graveyard wave lands, watch the whole enemy team, and tell your team where the enemy carrier is in one click. Every part can be turned off, moved and resized, and the enemy frames come in eleven styles, including two that follow your ElvUI or EllesmereUI settings.
+A battleground addon for **World of Warcraft: Forever**, made for Warsong Gulch, with one-click callouts for Arathi Basin and Darkspear Islands too. See who carries each flag and how hurt they are, know when the next graveyard wave lands, watch the whole enemy team, and tell your team where the enemy carrier is in one click. Every part can be turned off, moved and resized, and the enemy frames come in eleven styles, including two that follow your ElvUI or EllesmereUI settings.
 
 Get it on [CurseForge](https://www.curseforge.com/wow/addons/wsgforever) or from the [releases page](https://github.com/lichuu/WSGForever/releases).
 
 ## Features
 
 ### Flag carriers and timers
-![Drop countdown, rez timer, flag spawn timer and the enemy carrier low banner](media/gallery/timers.jpg)
+![A flag carrier's name and health beside the score, and the rez timer](media/gallery/timers.jpg)
 
-Both flag carriers' health beside the score, a countdown when a flag is dropped, and one when the flags spawn again after a capture. A red banner warns when the enemy carrier is under half health. The rez timer counts down to the next graveyard wave with how many enemies are waiting to come back.
+Both flag carriers' names and health beside the score, a countdown when a flag is dropped, and one when the flags spawn again after a capture. A red banner warns when the enemy carrier is under half health. Click a carrier's name to target them, in combat too. The rez timer counts down to the next graveyard wave with how many enemies are waiting to come back.
 
 ### Scoreboard
 ![The scoreboard with a Time Elapsed tab at its bottom-right corner](media/gallery/scoreboard-time.jpg)
@@ -21,7 +21,7 @@ Names are in class colours, your own row is highlighted in gold, and the top of 
 ### Enemy frames
 ![The enemy team list](media/gallery/enemy-frames.jpg)
 
-The whole enemy team with class, health, mana, range, who is dead and how many of your team are on each player; the flag carrier is highlighted. Left click targets, right click sets focus, middle click pings. They show in Warsong Gulch and Arathi Basin, not in Alterac Valley.
+The whole enemy team with class, health, mana, range, who is dead and how many of your team are on each player; the flag carrier is highlighted. Left click targets, right click sets focus, middle click pings. They show in every battleground except Alterac Valley.
 
 ### Callout bar
 ![The callout bar](media/gallery/callout-bar.jpg)
@@ -34,6 +34,8 @@ One click tells your team where the enemy carrier is, from flag room to midfield
 In Arathi Basin the bar switches to Incoming, Big incoming, Safe and Help for each of the five nodes, each with its own icon.
 
 ### Darkspear Islands callouts
+![The Darkspear Islands callout bar](media/gallery/ds-callouts.jpg)
+
 The same four calls for Shipwreck Cove, Abandoned Tower, Camp and Ruins, and a row for the flag: get it, we have it, the enemy has it, and enemy carrier low.
 
 ### Your own bar
@@ -59,7 +61,7 @@ Teammates show as larger dots in their class colours.
 When your queue pops, a countdown under the ready window shows how long is left to enter. An optional ding plays even with sound effects muted.
 
 ### Settings
-![The Settings tab, open on the enemy frames](media/gallery/settings.jpg)
+![The Settings tab, open on the flag carriers](media/gallery/settings.jpg)
 
 A minimap button opens a settings window with every option, a Callouts tab and a tab for match history. The settings are also under Options > AddOns.
 
