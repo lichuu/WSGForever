@@ -1,6 +1,6 @@
 # WSGForever
 
-## Unreleased
+## 1.7.0
 - Darkspear Islands has its own callout bar: Incoming, Big incoming, Safe and Help for Shipwreck Cove, Abandoned Tower, Camp and Ruins, and a row for the flag in the middle. Change it or add your own on the Callouts tab, and bind any of them to a key.
 
 ## 1.6.0

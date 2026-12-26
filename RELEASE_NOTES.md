@@ -1,7 +1,1 @@
-- The game's own flag carrier frames now stay where the game puts them. WSGForever used to move them up beside the flags, but the game could put them back on the right side of the screen during a fight, and they stayed there until you left combat. They could also change places when the second flag was picked up.
-- WSGForever's own carrier names, with health, are on by default beside the flags. Click one to target the carrier. If you had the game's frames up there, you get these in their place. You can turn them off under Flag carriers in the settings, and hide the game's frames there too.
-- "Dropped - returns in" could stay up after the flag was picked up again.
-- A carrier who picked the flag up while you were in combat could not be clicked, and clicking or pinging your own carrier could go to the one before.
-- Match history: a battleground you entered straight from another one was not recorded, and a `/reload` on the results screen recorded the match twice.
-- The rez timer keeps going through a `/reload`.
-- `/fc sync` is gone. It said your rez timer was sent to your group, but the game blocks messages between addons during a match, so it never arrived.
+- Darkspear Islands has its own callout bar: Incoming, Big incoming, Safe and Help for Shipwreck Cove, Abandoned Tower, Camp and Ruins, and a row for the flag in the middle. Change it or add your own on the Callouts tab, and bind any of them to a key.

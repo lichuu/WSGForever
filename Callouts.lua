@@ -67,8 +67,8 @@ end
 local abRows = NodeRows(AB_NODES, "AB callout")
 local dsRows = NodeRows(DS_NODES, "Darkspear callout")
 dsRows[#dsRows + 1] = {
-    { label = GOLD .. "GET", icon = FLAG_ICON, msg = "GET THE FLAG - middle", bind = "Darkspear callout: Get the flag" },
-    { label = CYAN .. "OURS", icon = FLAG_ICON, msg = "We have the flag - protect our carrier", bind = "Darkspear callout: We have the flag" },
+    { label = GOLD .. "PICK", icon = FLAG_ICON, msg = "GET THE FLAG - middle", bind = "Darkspear callout: Get the flag" },
+    { label = CYAN .. "FC", icon = FLAG_ICON, msg = "We have the flag - protect our carrier", bind = "Darkspear callout: We have the flag" },
     { label = RED .. "EFC", icon = FLAG_ICON, msg = "Enemy has the flag - kill the carrier", bind = "Darkspear callout: Enemy has the flag" },
     { label = RED .. "LOW", icon = FLAG_ICON, msg = ">>> EFC LOW - NUKE <<<", bind = "Darkspear callout: Enemy carrier low" },
 }
