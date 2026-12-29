@@ -1,1 +1,1 @@
-- Darkspear Islands has its own callout bar: Incoming, Big incoming, Safe and Help for Shipwreck Cove, Abandoned Tower, Camp and Ruins, and a row for the flag in the middle. Change it or add your own on the Callouts tab, and bind any of them to a key.
+- Match history counts the battlegrounds you leave before they end. Each one is in the list as "Left", and the totals show how many. They don't change your win rate. Logging out of a match and not getting back in counts as leaving. Counting starts with this version.

@@ -121,11 +121,12 @@
 ---@field caps? number
 ---@field returns? number
 
--- A finished battleground as saved in db.matches: your numbers and the result.
+-- A battleground as saved in db.matches: your numbers and the result. One you
+-- left early has no numbers.
 ---@class WSGForever.Match : WSGForever.MatchNumbers
----@field at number when it ended
+---@field at number when it ended or you left; when you went in if you logged out of it
 ---@field map string
----@field result "win"|"loss"|"draw"
+---@field result "win"|"loss"|"draw"|"left"
 ---@field who? string the character who played it
 ---@field side? WSGForever.Side
 ---@field score? string yours first, "3-1"

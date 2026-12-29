@@ -2,7 +2,7 @@
 local _, GK = ...
 
 -- Match history: one record per finished battleground (result, score, your
--- line from the scoreboard), kept across sessions, with a window to browse it.
+-- line from the scoreboard) and per one you left before it ended, kept across sessions, with a window to browse it.
 -- It shows as a tab in the settings window (/fc history). Every value read from the game is checked
 -- first, because Forever hides some of them from addons.
 
@@ -199,6 +199,34 @@ local function Save(winner, duration)
     History:Update()
 end
 
+-- Leaving early ---------------------------------------------------------------
+
+-- The match each character is in is kept in the settings (playing) until it has
+-- a winner. If it is still there once they are somewhere else, they left it.
+-- Kept over a logout, because logging out of a match is leaving it too.
+local function Me() return GK.FullName("player") or "" end
+
+local function StartPlaying()
+    GK.db.playing[Me()] = { at = time(), map = GK.Plain((GetInstanceInfo())) or GK.Plain(GetZoneText()) or "Battleground" }
+end
+
+local function SaveLeft(login)
+    local match = GK.db.playing[Me()]
+    GK.db.playing[Me()] = nil
+    if not match or not GK.db.history then return end
+    -- After a login nobody knows when they left, only when they went in.
+    local now = time()
+    ---@type WSGForever.Match
+    local record = { at = login and match.at or now, map = match.map, result = "left", who = GK.FullName("player"),
+        side = GK.PlayerFactionIndex(), seconds = not login and now - match.at or nil }
+    local list, at = GK.db.matches, 1
+    while list[at] and (list[at].at or 0) > record.at do at = at + 1 end
+    table.insert(list, at, record)
+    Trim(list)
+    GK.Print(string.format("Match recorded: %s, |cffff9933left early|r. /fc history shows them all.", record.map))
+    History:Update()
+end
+
 -- Import ----------------------------------------------------------------------
 
 -- Copies battlegrounds from Nova Instance Tracker's own history, for matches
@@ -210,7 +238,10 @@ function History:ImportNova()
     if type(theirs) ~= "table" then return nil end
     local list = GK.db.matches
     local have = {}
-    for _, m in ipairs(list) do have[#have + 1] = m end
+    for _, m in ipairs(list) do
+        -- Only finished matches are imported, so one you left is never the same match.
+        if m.result ~= "left" then have[#have + 1] = m end
+    end
     for _, realm in pairs(theirs) do
         local instances = type(realm) == "table" and realm.instances
         if type(instances) == "table" then
@@ -259,7 +290,7 @@ end
 
 -- The window ------------------------------------------------------------------
 
-local RESULT_TEXT = { win = "|cff4fff4fWin|r", loss = "|cffff4f4fLoss|r", draw = "|cffffd100Draw|r" }
+local RESULT_TEXT = { win = "|cff4fff4fWin|r", loss = "|cffff4f4fLoss|r", draw = "|cffffd100Draw|r", left = "|cffff9933Left|r" }
 
 local function Clock(seconds)
     if not seconds then return "" end
@@ -277,14 +308,16 @@ local function Summary(list)
     if #list == 0 then
         return "No matches recorded " .. (GK.db.historyAll and "" or "on this character ") .. "yet. Finish a battleground and it will show up here."
     end
-    local wins, losses, honor, kills, deaths = 0, 0, 0, 0, 0
+    local wins, losses, left, honor, kills, deaths = 0, 0, 0, 0, 0, 0
     for _, m in ipairs(list) do
-        if m.result == "win" then wins = wins + 1 elseif m.result == "loss" then losses = losses + 1 end
+        if m.result == "win" then wins = wins + 1
+        elseif m.result == "loss" then losses = losses + 1
+        elseif m.result == "left" then left = left + 1 end
         honor, kills, deaths = honor + (m.honor or 0), kills + (m.kills or 0), deaths + (m.deaths or 0)
     end
     local played = wins + losses
-    return string.format("%d matches   |cff4fff4f%d won|r   |cffff4f4f%d lost|r   %d%% win rate   %d honor   %d kills, %d deaths",
-        #list, wins, losses, played > 0 and math.floor(wins / played * 100 + 0.5) or 0, honor, kills, deaths)
+    return string.format("%d matches  |cff4fff4f%d won|r  |cffff4f4f%d lost|r  |cffff9933%d left|r  %d%% win rate  %d honor  %d kills, %d deaths",
+        #list, wins, losses, left, played > 0 and math.floor(wins / played * 100 + 0.5) or 0, honor, kills, deaths)
 end
 
 -- Draws the history inside parent, starting at (x, y). Returns its height.
@@ -433,7 +466,7 @@ function History:ShowTeams(owner, m)
     if GK.db.historyAll and m.who then GameTooltip:AddLine("Played by " .. m.who, 1, 1, 1) end
     local teams = m.teams
     if type(teams) ~= "table" then
-        GameTooltip:AddLine("The scoreboard was not recorded for this match.", 0.6, 0.6, 0.65)
+        GameTooltip:AddLine(m.result == "left" and "You left before it ended." or "The scoreboard was not recorded for this match.", 0.6, 0.6, 0.65)
         GameTooltip:Show()
         return
     end
@@ -469,6 +502,7 @@ end
 
 function History:Init()
     GK.db.matches = GK.db.matches or {}
+    GK.db.playing = GK.db.playing or {}
     local f = CreateFrame("Frame")
     f:RegisterEvent("PLAYER_ENTERING_WORLD")
     f:RegisterEvent("UPDATE_BATTLEFIELD_SCORE")
@@ -479,18 +513,26 @@ function History:Init()
             -- Any loading screen but a login or a reload is a new match, also
             -- one that goes straight from another battleground.
             local login, reload = GK.Plain(a1), GK.Plain(a2)
-            if not (GK.InBattleground() and (login or reload)) then GK.db.matchSaved, startedAt = nil, nil end
+            if not (GK.InBattleground() and (login or reload)) then
+                GK.db.matchSaved, startedAt = nil, nil
+                SaveLeft(login)
+                if GK.InBattleground() then StartPlaying() end
+            end
         elseif not GK.InBattleground() then
             return
         elseif event == "CHAT_MSG_BG_SYSTEM_NEUTRAL" then
             local msg = GK.Plain(a1)
             if type(msg) == "string" and msg:lower():find("beg[ua]n") then startedAt = startedAt or GetTime() end
         elseif event == "PVP_MATCH_COMPLETE" then
+            GK.db.playing[Me()] = nil -- it ended: going now is not leaving early
             -- The scoreboard can lag the result by a moment.
             if RequestBattlefieldScoreData then RequestBattlefieldScoreData() end
             C_Timer.After(1.5, function() Save(a1, a2) end)
         elseif event == "UPDATE_BATTLEFIELD_SCORE" then
-            if GetBattlefieldWinner and Num(GetBattlefieldWinner()) ~= nil then Save() end
+            if GetBattlefieldWinner and Num(GetBattlefieldWinner()) ~= nil then
+                GK.db.playing[Me()] = nil
+                Save()
+            end
             -- A match saved while one team was hidden: complete it once both show.
             local last = GK.db.matchSaved and GK.db.matches[1]
             if last and last.partial and GK.ShowAllScores() then

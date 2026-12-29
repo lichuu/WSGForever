@@ -26,6 +26,7 @@ GK.testMode = false
 ---@field gateWait? table<string, number> by map: how long the gates stay shut
 ---@field dropLog? string[]
 ---@field matchSaved? boolean the match on screen is already in the history
+---@field playing? table<string, { at: number, map: string }> by character: the match they are in, until it ends
 ---@field rezWave? { at: number, deaths: number } the rez timer, kept over a reload
 ---@field combatLogStarted? boolean
 local defaults = {
@@ -50,7 +51,7 @@ local defaults = {
     enemies = true,
     enemyScale = 1,
     battleMap = true, -- class-coloured, larger teammate dots on the battlefield map
-    history = true, -- keep a record of finished battlegrounds
+    history = true, -- keep a record of battlegrounds finished or left
     historyAll = false, -- the history tab lists every character's matches
     --@debug@
     combatLog = false, -- write battlegrounds to the game's combat log file
@@ -517,7 +518,7 @@ local toggleList = {
     { "enemies", "enemies", "enemy player frames" },
     { "assist", "autoAssist", "give everyone assist when you lead" },
     { "bgmap", "battleMap", "battlefield map: teammates as larger class-coloured dots" },
-    { "record", "history", "record each finished battleground in the match history" },
+    { "record", "history", "record each battleground you finish or leave in the match history" },
     --@debug@
     { "combatlog", "combatLog", "write battlegrounds to the game's combat log file" },
     --@end-debug@

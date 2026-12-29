@@ -321,6 +321,7 @@ local function myRow(extra)
 end
 
 local function newMatch()
+    wipe(GK.db.playing) -- whatever the last scenario was in, it wasn't left early
     sim.instanceType, sim.winner = "none", nil
     sim.fire("PLAYER_ENTERING_WORLD")
     sim.instanceType = "pvp"
@@ -376,6 +377,64 @@ scenario("going straight from one battleground into the next records both", func
     check(GK.db.matches[1].map == "Arathi Basin", "the newest should be Arathi Basin")
     newMatch()
     sim.printed = {}
+end)
+
+scenario("a battleground left before it ends is counted, one that ended is not", function()
+    wipe(GK.db.matches)
+    local list = GK.db.matches
+    local function load(where, login, reload)
+        sim.instanceType = where
+        sim.fire("PLAYER_ENTERING_WORLD", login or false, reload or false)
+    end
+    newMatch()
+    load("pvp", false, true)
+    check(#list == 0, "a reload counted as leaving")
+    load("pvp", true, false)
+    check(#list == 0, "logging back into the match counted as leaving")
+    sim.run(60)
+    load("none")
+    check(#list == 1 and list[1].result == "left" and list[1].map == "Warsong Gulch" and list[1].who == "Test-Player",
+        "leaving was not recorded")
+    load("none")
+    check(#list == 1, "the next loading screen counted it again")
+    -- logged out inside, back in the world
+    newMatch()
+    load("none", true, false)
+    check(#list == 2 and list[1].result == "left" and list[1].seconds == nil, "logging out of a match was not counted")
+    -- straight into another battleground
+    newMatch()
+    load("pvp")
+    check(#list == 3, "leaving for another battleground was not counted")
+    -- finished, then left, also before the result is saved
+    sim.scores = { myRow() }
+    sim.winner = 0
+    sim.fire("UPDATE_BATTLEFIELD_SCORE")
+    load("none")
+    check(#list == 4 and list[1].result == "win", "a finished match counted as left")
+    newMatch()
+    sim.winner = 0
+    sim.fire("PVP_MATCH_COMPLETE", 0, 754)
+    load("none")
+    check(#list == 4, "leaving on the results screen counted as leaving early")
+    sim.run(2)
+    wipe(list)
+    -- the totals: a match you left is not part of the win rate
+    list[1] = { at = 300, map = "Warsong Gulch", result = "left", who = "Test-Player" }
+    list[2] = { at = 200, map = "Warsong Gulch", result = "win", who = "Test-Player" }
+    list[3] = { at = 100, map = "Warsong Gulch", result = "left", who = "Other-Player" }
+    SlashCmdList.WSGFOREVER("history")
+    check(sim.showing("2 matches") and sim.showing("1 left") and sim.showing("100%% win rate"), "totals wrong with a match left")
+    SlashCmdList.WSGFOREVER("history")
+    -- nothing with recording off
+    wipe(list)
+    GK.db.history = false
+    newMatch()
+    load("none")
+    GK.db.history = true
+    load("none")
+    check(#list == 0, "recorded leaving with recording turned off")
+    newMatch()
+    sim.scores, sim.printed = {}, {}
 end)
 
 scenario("numbers the game hides are left blank, not a crash", function()
